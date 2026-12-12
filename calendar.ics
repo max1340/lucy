@@ -5,184 +5,152 @@ CALSCALE:GREGORIAN
 METHOD:PUBLISH
 X-WR-CALNAME:Moodle (Lucy)
 BEGIN:VEVENT
-UID:34882@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261207T215500Z
-DTEND:20261207T215500Z
-SUMMARY:תאריך הגשה Quiz 7 recursion
-CATEGORIES:76639_1-מבוא למדעי המחשב עבור הנדסת חש
- מל ופיסיקה יישומית
+UID:24766@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20261208T215900Z
+DTEND:20261208T215900Z
+SUMMARY:מטלת מגן מספר 2 תשפ"ז closes
+CATEGORIES:80125-מתמטיקה למדעים 1
 END:VEVENT
 BEGIN:VEVENT
-UID:34880@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261208T215800Z
-DTEND:20261208T215800Z
-SUMMARY:תאריך הגשה תרגיל 7
-DESCRIPTION:רקורסיה\nהערה: מותר להשתמש ב SLICING בש
- אלה 5 .
-CATEGORIES:76639_1-מבוא למדעי המחשב עבור הנדסת חש
- מל ופיסיקה יישומית
+UID:32345@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20261210T215900Z
+DTEND:20261210T215900Z
+SUMMARY:תאריך הגשה תרגיל 8 - חומצה בסיס (תשפ"ו)
+CATEGORIES:69174-כימיה כללית לתלמידי ביולוגיה
 END:VEVENT
 BEGIN:VEVENT
-UID:34828@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261210T213400Z
-DTEND:20261210T213400Z
-SUMMARY:תאריך הגשה Quiz 8.1 - oop1 class Point
-CATEGORIES:76639_1-מבוא למדעי המחשב עבור הנדסת חש
- מל ופיסיקה יישומית
+UID:22003@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20261212T220000Z
+DTEND:20261212T220000Z
+SUMMARY:נפתח ב תרגיל 8 - אנזימים ומטבוליזם
+DESCRIPTION:שימו לב! \nלתרגיל זה 2 ניסיונות מענה
+ \, ושאלות עשויות להשתנות בין ניסיונות מענ
+ ה שונים.
+CATEGORIES:72153-מבוא לביולוגיה של התא לתלמידי ב
+ יולוגיה
 END:VEVENT
 BEGIN:VEVENT
-UID:34830@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261210T213400Z
-DTEND:20261210T213400Z
-SUMMARY:תאריך הגשה Quiz 8.2 - oop2 class Line
-CATEGORIES:76639_1-מבוא למדעי המחשב עבור הנדסת חש
- מל ופיסיקה יישומית
+UID:24769@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20261213T060000Z
+DTEND:20261213T060000Z
+SUMMARY:מטלת מגן מספר 3 פז opens
+CATEGORIES:80125-מתמטיקה למדעים 1
 END:VEVENT
 BEGIN:VEVENT
-UID:49868@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261213T080000Z
-DTEND:20261213T100000Z
-SUMMARY:נוכחות בהרצאות
-DESCRIPTION:הרצאה יום א' - מרק בל
-CATEGORIES:80153-אלגברה ליניארית לתלמידי הנדסה ו
- מדעים 1
-END:VEVENT
-BEGIN:VEVENT
-UID:93461@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261213T210000Z
-DTEND:20261213T210000Z
-SUMMARY:תרגיל בית 7 - תיבת הגשה is due
-DESCRIPTION:שימו לב: אין לרשום בפתרון התרגיל פר
- טים מזהים.\nבפרט\, אסור לרשום על הפתרון את 
- שמכם או את מספר תעודת הזהות שלכם. \nגודל ה
- קובץ המקסימלי שניתן להעלות הוא 10MB.
-CATEGORIES:80153-אלגברה ליניארית לתלמידי הנדסה ו
- מדעים 1
-END:VEVENT
-BEGIN:VEVENT
-UID:49917@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261214T080000Z
+UID:21784@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20261214T100000Z
 DTEND:20261214T100000Z
-SUMMARY:נוכחות בהרצאות
-DESCRIPTION:הרצאה יום ב' - אורי רוזנשטיין
-CATEGORIES:80153-אלגברה ליניארית לתלמידי הנדסה ו
- מדעים 1
+SUMMARY:פתיחת מעבדה 7 - שני opens
+CATEGORIES:72128-מבוא לביולוגיה של האורגניזם
 END:VEVENT
 BEGIN:VEVENT
-UID:49906@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261215T100000Z
+UID:21785@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20261214T101000Z
+DTEND:20261214T101000Z
+SUMMARY:פתיחת מעבדה 7 - שני closes
+CATEGORIES:72128-מבוא לביולוגיה של האורגניזם
+END:VEVENT
+BEGIN:VEVENT
+UID:21773@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20261215T120000Z
 DTEND:20261215T120000Z
-SUMMARY:נוכחות בהרצאות
-DESCRIPTION:הרצאה יום ג' - מרק בל
-CATEGORIES:80153-אלגברה ליניארית לתלמידי הנדסה ו
- מדעים 1
+SUMMARY:מעבדה ממוחשבת רכיכות closes
+CATEGORIES:72128-מבוא לביולוגיה של האורגניזם
 END:VEVENT
 BEGIN:VEVENT
-UID:34826@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261215T215900Z
-DTEND:20261215T215900Z
-SUMMARY:תאריך הגשה תרגיל 8 OOP
-CATEGORIES:76639_1-מבוא למדעי המחשב עבור הנדסת חש
- מל ופיסיקה יישומית
+UID:93566@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20261217T215500Z
+DTEND:20261217T215500Z
+SUMMARY:תאריך הגשה בדקו את עצמכם 2: סטויכיומט
+ ריה וזיהוי חומרים
+CATEGORIES:69174-כימיה כללית לתלמידי ביולוגיה
 END:VEVENT
 BEGIN:VEVENT
-UID:49964@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261216T060000Z
-DTEND:20261216T080000Z
-SUMMARY:נוכחות בהרצאות
-DESCRIPTION:הרצאה יום ד' - אורי רוזנשטיין
-CATEGORIES:80153-אלגברה ליניארית לתלמידי הנדסה ו
- מדעים 1
+UID:96078@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20261217T215900Z
+DTEND:20261217T215900Z
+SUMMARY:תרגיל 8 closes
+CATEGORIES:77133-מכניקה וזורמים למדעים
 END:VEVENT
 BEGIN:VEVENT
-UID:20308@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261217T190000Z
-DTEND:20261217T190000Z
-SUMMARY:תרגיל בית 8 is due
-DESCRIPTION:נתקעתם בשאלה ולא הצלחתם להתקדם? קב
- וצות הסדנה פתוחות בפניכם\; המדריכים שם בש
- ביל לעזור לכם.\nלשאלות מנהלתיות לגבי התרג
- ילים (טעות בתרגיל או בפתרון\, שפה או ניסוח
-  לא ברור\, איחור בהגשה של לא יותר מכמה שעו
- ת מסיבות מוצדקות מאוד) - יש לפנות לבני בכת
- ובת benny.radon@mail.huji.ac.il.
-CATEGORIES:83312-מכניקה ויחסות פרטית לתלמידי הנד
- סה
+UID:21996@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20261220T215900Z
+DTEND:20261220T215900Z
+SUMMARY:תאריך הגשה תרגיל 7 - חומצות גרעין\, שכפ
+ ול DNA ומיטוזה
+DESCRIPTION:שימו לב! \nלתרגיל זה 2 ניסיונות מענה
+ \, ושאלות עשויות להשתנות בין ניסיונות מענ
+ ה שונים.
+CATEGORIES:72153-מבוא לביולוגיה של התא לתלמידי ב
+ יולוגיה
 END:VEVENT
 BEGIN:VEVENT
-UID:93035@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261218T215900Z
-DTEND:20261218T215900Z
-SUMMARY:תיבה להגשת בקשה למועד מיוחד לזכאים (ת
- אריך סגירת שאלון)
-DESCRIPTION:תיבה להגשת בקשה למועד מיוחד לזכאים
-CATEGORIES:83312-מכניקה ויחסות פרטית לתלמידי הנד
- סה
+UID:24770@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20261220T215900Z
+DTEND:20261220T215900Z
+SUMMARY:מטלת מגן מספר 3 פז closes
+CATEGORIES:80125-מתמטיקה למדעים 1
 END:VEVENT
 BEGIN:VEVENT
-UID:49869@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261220T080000Z
-DTEND:20261220T100000Z
-SUMMARY:נוכחות בהרצאות
-DESCRIPTION:הרצאה יום א' - מרק בל
-CATEGORIES:80153-אלגברה ליניארית לתלמידי הנדסה ו
- מדעים 1
+UID:96030@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20261220T215900Z
+DTEND:20261220T215900Z
+SUMMARY:תאריך הגשה תרגיל 8
+CATEGORIES:80125-מתמטיקה למדעים 1
 END:VEVENT
 BEGIN:VEVENT
-UID:94441@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261220T210000Z
-DTEND:20261220T210000Z
-SUMMARY:יש להגיש את 'תרגיל בית 8 - תיבת הגשה'
-CATEGORIES:80153-אלגברה ליניארית לתלמידי הנדסה ו
- מדעים 1
+UID:22004@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20261227T215900Z
+DTEND:20261227T215900Z
+SUMMARY:תאריך הגשה תרגיל 8 - אנזימים ומטבוליז
+ ם
+DESCRIPTION:שימו לב! \nלתרגיל זה 2 ניסיונות מענה
+ \, ושאלות עשויות להשתנות בין ניסיונות מענ
+ ה שונים.
+CATEGORIES:72153-מבוא לביולוגיה של התא לתלמידי ב
+ יולוגיה
 END:VEVENT
 BEGIN:VEVENT
-UID:49918@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261221T080000Z
-DTEND:20261221T100000Z
-SUMMARY:נוכחות בהרצאות
-DESCRIPTION:הרצאה יום ב' - אורי רוזנשטיין
-CATEGORIES:80153-אלגברה ליניארית לתלמידי הנדסה ו
- מדעים 1
+UID:91961@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20270112T215900Z
+DTEND:20270112T215900Z
+SUMMARY:שאלת־סקר בחירת נושא לפרזנטציה - קבוצ
+ ה 07 נסגרת
+DESCRIPTION:בחרו את הנושא עליו תרצו להעביר פרז
+ נטציה. ההצגה מתבצעת במעבדה הרלוונטית לנו
+ שא.\n מעבדה 7 - תולעים טבעתיות\nמעבדה 9 - חרק
+ ים\nמעבדה 10 - קווצי עור\nמעבדה 11 - חולייתני
+ ם\n על כל סטודנט לבחור נושא מהנושאים הבאי
+ ם:
+CATEGORIES:72128-מבוא לביולוגיה של האורגניזם
 END:VEVENT
 BEGIN:VEVENT
-UID:49907@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261222T100000Z
-DTEND:20261222T120000Z
-SUMMARY:נוכחות בהרצאות
-DESCRIPTION:הרצאה יום ג' - מרק בל
-CATEGORIES:80153-אלגברה ליניארית לתלמידי הנדסה ו
- מדעים 1
-END:VEVENT
-BEGIN:VEVENT
-UID:49965@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20261223T060000Z
-DTEND:20261223T080000Z
-SUMMARY:נוכחות בהרצאות
-DESCRIPTION:הרצאה יום ד' - אורי רוזנשטיין
-CATEGORIES:80153-אלגברה ליניארית לתלמידי הנדסה ו
- מדעים 1
+UID:21715@moodle.huji.ac.il/2026-27
+DTSTAMP:20261212T172916Z
+DTSTART:20270119T220000Z
+DTEND:20270119T220000Z
+SUMMARY:יש להגיש את 'פרזנטציות'
+DESCRIPTION:הגישו את המצגת עד השעה 18:00 ביום לפנ
+ י הפרזנטציה שלכם
+CATEGORIES:72128-מבוא לביולוגיה של האורגניזם
 END:VEVENT
 BEGIN:VEVENT
 UID:2@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
+DTSTAMP:20261212T172916Z
 DTSTART:20270306T220000Z
 DTEND:20270306T220000Z
 SUMMARY:Start of semester 2
@@ -190,22 +158,8 @@ DESCRIPTION:Start of semester 2
 CATEGORIES:Site events
 END:VEVENT
 BEGIN:VEVENT
-UID:34817@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
-DTSTART:20270327T205900Z
-DTEND:20270327T205900Z
-SUMMARY:יש להגיש את 'תיבת הגשה לטפסי 3010 - מילו
- אימניקים'
-DESCRIPTION:סטודנטים וסטודנטיות שהיו במילואים
-  במהלך הסמסטר מתבקשים להעלות את טופס 3010 ל
- פה.\nגם מי שכבר העבירו טופס במייל מתבקשים 
- להעלות אותו לפה בנוסף.
-CATEGORIES:76639_1-מבוא למדעי המחשב עבור הנדסת חש
- מל ופיסיקה יישומית
-END:VEVENT
-BEGIN:VEVENT
 UID:3@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
+DTSTAMP:20261212T172916Z
 DTSTART:20270629T210000Z
 DTEND:20270629T210000Z
 SUMMARY:Start of semester 3
@@ -214,7 +168,7 @@ CATEGORIES:Site events
 END:VEVENT
 BEGIN:VEVENT
 UID:18123@moodle.huji.ac.il/2026-27
-DTSTAMP:20261212T172210Z
+DTSTAMP:20261212T172916Z
 DTSTART:20270819T205900Z
 DTEND:20270819T205900Z
 SUMMARY:תאריך הגשה מבחן קורס הכרת משאבי הספר
