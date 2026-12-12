@@ -1,0 +1,134 @@
+name: Sync Moodle calendar
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      moodle_url:
+        description: 'Ссылка экспорта Moodle (.ics), необязательно'
+        required: false
+        default: ''
+        type: string
+      cron_schedule:
+        description: 'Новое cron-расписание, например 0 */6 * * *, необязательно'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lucy-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # SETTINGS_PAT (необязательный секрет) нужен для смены cron и переменной
+          # MOODLE_ICS_URL; без него используется встроенный GITHUB_TOKEN.
+          token: ${{ secrets.SETTINGS_PAT || github.token }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install tzdata
+        run: python -m pip install --quiet -r requirements.txt
+
+      - name: Update MOODLE_ICS_URL variable
+        if: github.event_name == 'workflow_dispatch' && inputs.moodle_url != ''
+        env:
+          GH_TOKEN: ${{ secrets.SETTINGS_PAT || github.token }}
+          INPUT_URL: ${{ inputs.moodle_url }}
+        run: |
+          echo "::add-mask::$INPUT_URL"
+          if gh api --method PATCH "repos/$GITHUB_REPOSITORY/actions/variables/MOODLE_ICS_URL" -f value="$INPUT_URL" >/dev/null 2>&1; then
+            echo "Переменная MOODLE_ICS_URL обновлена."
+          elif gh api --method POST "repos/$GITHUB_REPOSITORY/actions/variables" -f name=MOODLE_ICS_URL -f value="$INPUT_URL" >/dev/null 2>&1; then
+            echo "Переменная MOODLE_ICS_URL создана."
+          else
+            echo "::warning::Не удалось сохранить переменную MOODLE_ICS_URL (нужен секрет SETTINGS_PAT с правом Variables write). Ссылка будет использована только в этом запуске."
+          fi
+
+      - name: Update cron schedule
+        if: github.event_name == 'workflow_dispatch' && inputs.cron_schedule != ''
+        env:
+          INPUT_CRON: ${{ inputs.cron_schedule }}
+        run: |
+          python - <<'PYEOF'
+          import os, re, sys
+          cron = os.environ.get("INPUT_CRON", "").strip()
+          if not re.fullmatch(r"[0-9A-Za-z*/,\-]+( [0-9A-Za-z*/,\-]+){4}", cron):
+              print("::warning::Некорректное cron-выражение: %r — расписание не изменено" % cron)
+              sys.exit(0)
+          path = ".github/workflows/sync.yml"
+          src = open(path, encoding="utf-8").read()
+          out, n = re.subn(r"(- cron: ')[^']*(')", lambda m: m.group(1) + cron + m.group(2), src, count=1)
+          if n:
+              open(path, "w", encoding="utf-8", newline="\n").write(out)
+              print("Cron-расписание обновлено:", cron)
+          else:
+              print("::warning::В workflow не найден блок schedule cron")
+          PYEOF
+
+      - name: Run sync
+        env:
+          MOODLE_ICS_URL: ${{ inputs.moodle_url || vars.MOODLE_ICS_URL }}
+        run: |
+          if [ -n "$MOODLE_ICS_URL" ]; then echo "::add-mask::$MOODLE_ICS_URL"; fi
+          python sync.py
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add calendar.ics summary.json .github/workflows/sync.yml
+          if git diff --cached --quiet; then
+            echo "Нет изменений для коммита."
+          else
+            git commit -m "chore: sync Moodle calendar [skip ci]"
+            if ! git push; then
+              echo "::warning::Push отклонён (для изменения workflow нужен PAT с правом workflow). Откатываю изменение расписания и коммичу только данные."
+              git reset --soft HEAD~1
+              git checkout HEAD -- .github/workflows/sync.yml
+              git add calendar.ics summary.json
+              if ! git diff --cached --quiet; then
+                git commit -m "chore: sync Moodle calendar [skip ci]"
+                git push
+              fi
+            fi
+          fi
+
+      - name: Prepare site
+        run: |
+          mkdir -p _site
+          cp index.html styles.css app.js calendar.ics summary.json _site/
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: sync
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

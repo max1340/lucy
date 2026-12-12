@@ -1,0 +1,576 @@
+'use strict';
+
+/* Lucy — календарь Moodle. Без фреймворков, только браузерные API. */
+
+const REPO = 'max1340/lucy';
+const HTTPS_ICS = 'https://max1340.github.io/lucy/calendar.ics';
+const WEBCAL_ICS = 'webcal://max1340.github.io/lucy/calendar.ics';
+const ACTIONS_URL = 'https://github.com/' + REPO + '/actions/workflows/sync.yml';
+const LS_KEY = 'lucy.settings.v1';
+const WINDOW_DAYS = 14;
+
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  summary: null, // последний summary.json с сервера
+  events: [],    // нормализованные предстоящие события
+  local: false,  // режим локального предпросмотра
+};
+
+const fmtTime = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const fmtDay = new Intl.DateTimeFormat('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtFull = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
+const TYPE_LABELS = { lesson: 'Занятие', deadline: 'Дедлайн', quiz: 'Тест', event: 'Событие' };
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+function loadSettings() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch (e) { return {}; }
+}
+
+function saveSettings(s) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) { /* приватный режим */ }
+}
+
+function normalizeEvent(e) {
+  return {
+    uid: e.uid || '',
+    title: e.title || '(без названия)',
+    course: e.course || '',
+    type: e.type || 'event',
+    start: new Date(e.start),
+    end: new Date(e.end || e.start),
+    allDay: !!e.all_day,
+    location: e.location || '',
+    link: e.link || '',
+    description: e.description || '',
+  };
+}
+
+function dayDiff(date, now) {
+  const a = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const b = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((a - b) / 86400000);
+}
+
+function timeRange(ev) {
+  if (ev.allDay) return 'весь день';
+  const s = fmtTime.format(ev.start);
+  return ev.end > ev.start ? s + '–' + fmtTime.format(ev.end) : s;
+}
+
+function init() {
+  const s = loadSettings();
+  $('moodle-url').value = s.url || '';
+  $('gh-token').value = s.token || '';
+  const freq = $('frequency');
+  const known = Array.from(freq.options).some((o) => o.value === s.cron);
+  if (s.cron && known) {
+    freq.value = s.cron;
+  } else if (s.cron) {
+    freq.value = 'custom';
+    $('custom-cron').value = s.cron;
+    $('custom-cron-field').hidden = false;
+  }
+  freq.addEventListener('change', () => {
+    $('custom-cron-field').hidden = freq.value !== 'custom';
+  });
+
+  $('google-btn').href = 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(HTTPS_ICS);
+  $('apple-btn').href = WEBCAL_ICS;
+
+  document.querySelectorAll('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', () => copyLink(btn));
+  });
+  $('search').addEventListener('input', renderEvents);
+  $('save-btn').addEventListener('click', saveAndSync);
+  $('preview-btn').addEventListener('click', () => localPreview($('moodle-url').value.trim()));
+
+  loadSummary();
+  setInterval(renderNext, 30000);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+/* ---------- Загрузка summary.json и статус ---------- */
+
+async function loadSummary() {
+  try {
+    const resp = await fetch('summary.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    if (state.local) return; // не перетираем локальный предпросмотр
+    state.summary = data;
+    state.events = (data.events || []).map(normalizeEvent);
+    renderAll();
+  } catch (err) {
+    if (state.local) return;
+    $('status-pill').textContent = 'нет данных';
+    $('status-pill').className = 'pill pill-err';
+    showStatusMessage('Не удалось загрузить summary.json (' + err.message +
+      '). Настройте ссылку Moodle ниже и запустите синхронизацию.');
+    renderAll();
+  }
+}
+
+function showStatusMessage(text) {
+  const el = $('status-message');
+  el.textContent = text || '';
+  el.hidden = !text;
+}
+
+function renderAll() {
+  renderStatus();
+  renderNext();
+  renderEvents();
+}
+
+function renderStatus() {
+  const pill = $('status-pill');
+  const last = $('last-sync');
+  if (state.local) {
+    pill.textContent = 'локальный предпросмотр';
+    pill.className = 'pill pill-muted';
+    showStatusMessage('Данные загружены напрямую в ваш браузер и не сохранены в репозитории. ' +
+      'Для автообновления введите GitHub-токен и нажмите «Сохранить и обновить сейчас».');
+    last.textContent = 'Событий в предпросмотре: ' + state.events.length;
+    return;
+  }
+  const s = state.summary;
+  if (!s) { last.textContent = ''; return; }
+  const map = {
+    ok: ['синхронизировано', 'pill pill-ok'],
+    error: ['ошибка синхронизации', 'pill pill-err'],
+    not_configured: ['ожидает настройки', 'pill pill-muted'],
+  };
+  const info = map[s.status] || ['неизвестно', 'pill pill-muted'];
+  pill.textContent = info[0];
+  pill.className = info[1];
+  showStatusMessage(s.status === 'ok' ? '' : (s.message || ''));
+  const parts = [];
+  if (s.updated_at) parts.push('Последняя успешная синхронизация: ' + fmtFull.format(new Date(s.updated_at)));
+  if (s.checked_at) parts.push('проверка: ' + fmtFull.format(new Date(s.checked_at)));
+  if (s.source_host) parts.push('источник: ' + s.source_host);
+  if (typeof s.event_count === 'number') parts.push('всего событий: ' + s.event_count);
+  last.textContent = parts.join(' · ');
+}
+
+/* ---------- Ближайшее занятие и обратный отсчёт ---------- */
+
+function renderNext() {
+  const now = new Date();
+  const next = state.events.find((e) => e.end >= now);
+  const title = $('next-title');
+  const meta = $('next-meta');
+  const cd = $('next-countdown');
+  if (!next) {
+    title.textContent = 'Нет предстоящих событий';
+    meta.textContent = 'На ближайшие 14 дней ничего не найдено.';
+    cd.textContent = '';
+    return;
+  }
+  title.textContent = next.title;
+  const bits = [];
+  if (next.course) bits.push(next.course);
+  bits.push(next.allDay
+    ? fmtDay.format(next.start) + ', весь день'
+    : fmtDay.format(next.start) + ', ' + timeRange(next));
+  if (next.location) bits.push(next.location);
+  meta.textContent = bits.join(' · ');
+  cd.textContent = countdownText(next, now);
+}
+
+function countdownText(ev, now) {
+  if (ev.allDay) {
+    const d = dayDiff(ev.start, now);
+    if (d <= 0) return 'сегодня';
+    if (d === 1) return 'завтра';
+    return 'через ' + d + ' дн.';
+  }
+  if (ev.start <= now && ev.end >= now) return 'идёт сейчас';
+  const mins = Math.ceil((ev.start - now) / 60000);
+  if (mins < 60) return 'через ' + mins + ' мин';
+  const d = dayDiff(ev.start, now);
+  const t = fmtTime.format(ev.start);
+  if (d === 0) return 'сегодня в ' + t + ' (через ' + Math.floor(mins / 60) + ' ч ' + (mins % 60) + ' мин)';
+  if (d === 1) return 'завтра в ' + t;
+  return fmtDay.format(ev.start) + ' в ' + t;
+}
+/* ---------- Список событий: группы, поиск ---------- */
+
+function renderEvents() {
+  const now = new Date();
+  const q = $('search').value.trim().toLowerCase();
+  const horizon = new Date(now.getTime() + WINDOW_DAYS * 86400000);
+  const list = state.events
+    .filter((e) => e.end >= now && e.start <= horizon)
+    .filter((e) => !q || (e.title + ' ' + e.course + ' ' + e.location).toLowerCase().includes(q))
+    .sort((a, b) => a.start - b.start);
+
+  const groups = [
+    { title: 'Сегодня', items: [] },
+    { title: 'Завтра', items: [] },
+    { title: 'Далее на неделе', items: [] },
+  ];
+  for (const ev of list) {
+    const d = dayDiff(ev.start, now);
+    groups[d <= 0 ? 0 : d === 1 ? 1 : 2].items.push(ev);
+  }
+
+  const root = $('events');
+  root.innerHTML = '';
+  let shown = 0;
+  for (const g of groups) {
+    if (!g.items.length) continue;
+    const h = document.createElement('div');
+    h.className = 'group-title';
+    h.textContent = g.title;
+    root.appendChild(h);
+    for (const ev of g.items) {
+      root.appendChild(eventNode(ev, now));
+      shown++;
+    }
+  }
+  const empty = $('events-empty');
+  empty.hidden = shown > 0;
+  empty.textContent = q
+    ? 'Ничего не найдено по запросу «' + $('search').value.trim() + '».'
+    : 'Нет предстоящих событий на ближайшие 14 дней.';
+  $('upcoming-count').textContent = shown ? shown + ' за 14 дней' : '';
+}
+
+function eventNode(ev, now) {
+  const wrap = document.createElement('div');
+  wrap.className = 'event';
+
+  const time = document.createElement('div');
+  time.className = 'event-time';
+  const d = dayDiff(ev.start, now);
+  const dayLabel = d > 1 ? fmtDay.format(ev.start) : '';
+  if (ev.allDay) {
+    time.innerHTML = '<strong>весь день</strong>' + esc(dayLabel);
+  } else {
+    time.innerHTML = '<strong>' + esc(fmtTime.format(ev.start)) + '</strong>' +
+      (ev.end > ev.start ? esc(fmtTime.format(ev.end)) : '') +
+      (dayLabel ? '<br>' + esc(dayLabel) : '');
+  }
+
+  const body = document.createElement('div');
+  body.className = 'event-body';
+  const label = TYPE_LABELS[ev.type] || TYPE_LABELS.event;
+  const badgeCls = ev.type === 'deadline' ? 'badge badge-deadline' : 'badge';
+  let html = '<div class="event-title">' + esc(ev.title) +
+    '<span class="' + badgeCls + '">' + esc(label) + '</span></div>';
+  if (ev.course && ev.course !== ev.title) {
+    html += '<div class="event-course">' + esc(ev.course) + '</div>';
+  }
+  const extras = [];
+  if (ev.location) extras.push(esc(ev.location));
+  if (ev.link && /^https?:/i.test(ev.link)) {
+    extras.push('<a href="' + esc(ev.link) + '" target="_blank" rel="noopener">Онлайн-ссылка</a>');
+  }
+  if (extras.length) html += '<div class="event-extra">' + extras.join(' · ') + '</div>';
+  body.innerHTML = html;
+
+  wrap.appendChild(time);
+  wrap.appendChild(body);
+  return wrap;
+}
+
+/* ---------- Копирование ссылок подписки ---------- */
+
+async function copyLink(btn) {
+  const text = btn.dataset.copy === 'webcal' ? WEBCAL_ICS : HTTPS_ICS;
+  const old = btn.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = 'Скопировано ✓';
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      btn.textContent = 'Скопировано ✓';
+    } catch (e2) {
+      btn.textContent = 'Не удалось';
+    }
+    ta.remove();
+  }
+  setTimeout(() => { btn.textContent = old; }, 1600);
+}
+/* ---------- Настройки: GitHub API (токен только в localStorage) ---------- */
+
+function currentCron() {
+  const freq = $('frequency').value;
+  return freq === 'custom' ? $('custom-cron').value.trim() : freq;
+}
+
+function setSettingsStatus(text, kind, asHtml) {
+  const el = $('settings-status');
+  el.className = 'settings-status' + (kind ? ' ' + kind : '');
+  if (asHtml) el.innerHTML = text; else el.textContent = text;
+}
+
+function ghFetch(token, path, options) {
+  options = options || {};
+  return fetch('https://api.github.com' + path, Object.assign({}, options, {
+    headers: Object.assign({
+      Authorization: 'Bearer ' + token,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+    }, options.headers || {}),
+  }));
+}
+
+async function saveAndSync() {
+  const url = $('moodle-url').value.trim();
+  const token = $('gh-token').value.trim();
+  const cron = currentCron();
+  if (cron && !/^[0-9A-Za-z*/,\-]+( [0-9A-Za-z*/,\-]+){4}$/.test(cron)) {
+    setSettingsStatus('Некорректное cron-выражение. Пример: 0 */6 * * *', 'err');
+    return;
+  }
+  if (url && !/^https?:\/\//i.test(url)) {
+    setSettingsStatus('Ссылка Moodle должна начинаться с http(s)://', 'err');
+    return;
+  }
+  saveSettings({ url: url, token: token, cron: cron });
+  if (!token) {
+    setSettingsStatus('Токен не введён — запускаю локальный предпросмотр…');
+    await localPreview(url);
+    return;
+  }
+  if (!url) {
+    setSettingsStatus('Укажите ссылку экспорта Moodle (.ics).', 'err');
+    return;
+  }
+  const btn = $('save-btn');
+  btn.disabled = true;
+  try {
+    setSettingsStatus('Сохраняю ссылку в переменные репозитория…');
+    let varSaved = true;
+    let resp = await ghFetch(token, '/repos/' + REPO + '/actions/variables/MOODLE_ICS_URL', {
+      method: 'PATCH',
+      body: JSON.stringify({ name: 'MOODLE_ICS_URL', value: url }),
+    });
+    if (resp.status === 404) {
+      resp = await ghFetch(token, '/repos/' + REPO + '/actions/variables', {
+        method: 'POST',
+        body: JSON.stringify({ name: 'MOODLE_ICS_URL', value: url }),
+      });
+    }
+    if (!resp.ok && resp.status !== 204) varSaved = false;
+
+    setSettingsStatus('Запускаю синхронизацию через GitHub Actions…');
+    const inputs = { moodle_url: url };
+    if (cron) inputs.cron_schedule = cron;
+    const disp = await ghFetch(token, '/repos/' + REPO + '/actions/workflows/sync.yml/dispatches', {
+      method: 'POST',
+      body: JSON.stringify({ ref: 'main', inputs: inputs }),
+    });
+    if (disp.status === 204) {
+      const warn = varSaved ? '' :
+        ' (Переменную сохранить не удалось — проверьте право токена Variables: write; ссылка передана в этот запуск напрямую.)';
+      setSettingsStatus('Готово: синхронизация запущена.' + warn +
+        ' Страница обновится автоматически через 1–2 минуты. ' +
+        '<a href="' + ACTIONS_URL + '" target="_blank" rel="noopener">Ход выполнения</a>', 'ok', true);
+      setTimeout(loadSummary, 60000);
+      setTimeout(loadSummary, 120000);
+    } else if (disp.status === 401 || disp.status === 403) {
+      setSettingsStatus('GitHub отклонил токен (' + disp.status +
+        '). Проверьте срок действия и права: Actions read/write, Contents read/write.', 'err');
+    } else if (disp.status === 404) {
+      setSettingsStatus('Workflow sync.yml не найден в ветке main (404). ' +
+        'Проверьте, что проект запушен и токен имеет доступ к репозиторию.', 'err');
+    } else {
+      const body = (await disp.text()).slice(0, 200);
+      setSettingsStatus('Не удалось запустить workflow: HTTP ' + disp.status + ' ' + body, 'err');
+    }
+  } catch (err) {
+    setSettingsStatus('Ошибка сети при обращении к api.github.com: ' + err.message, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+/* ---------- Локальный предпросмотр (без токена GitHub) ---------- */
+
+async function localPreview(url) {
+  if (!url) {
+    setSettingsStatus('Укажите ссылку экспорта Moodle для предпросмотра.', 'err');
+    return;
+  }
+  setSettingsStatus('Загружаю .ics напрямую…');
+  const attempts = [
+    url,
+    'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
+    'https://corsproxy.io/?url=' + encodeURIComponent(url),
+  ];
+  let text = null;
+  let lastErr = '';
+  for (let i = 0; i < attempts.length; i++) {
+    try {
+      if (i > 0) setSettingsStatus('Прямой доступ закрыт CORS — пробую публичный прокси ' + i + '…');
+      const resp = await fetch(attempts[i], { cache: 'no-store' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const t = await resp.text();
+      if (t.indexOf('BEGIN:VCALENDAR') === -1) throw new Error('ответ не похож на .ics');
+      text = t;
+      break;
+    } catch (err) {
+      lastErr = err.message;
+    }
+  }
+  if (text === null) {
+    setSettingsStatus('Не удалось загрузить календарь (' + lastErr +
+      '). Возможно, Moodle запрещает доступ из браузера — используйте режим с GitHub-токеном.', 'err');
+    return;
+  }
+  const now = new Date();
+  const horizon = new Date(now.getTime() + WINDOW_DAYS * 86400000);
+  const events = parseICS(text)
+    .filter((e) => e.end >= now && e.start <= horizon)
+    .sort((a, b) => a.start - b.start);
+  state.local = true;
+  state.events = events;
+  renderAll();
+  setSettingsStatus('Предпросмотр построен локально: ' + events.length +
+    ' событий на 14 дней. Для автообновления добавьте GitHub-токен.', 'ok');
+}
+
+/* Мини-парсер iCal для предпросмотра (аналог sync.py, упрощённый). */
+
+function parseICS(text) {
+  const lines = text
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/\n[ \t]/g, '')
+    .split('\n');
+  const events = [];
+  let cur = null;
+  let inAlarm = false;
+  for (const line of lines) {
+    if (!line) continue;
+    const upper = line.toUpperCase();
+    if (upper.indexOf('BEGIN:VEVENT') === 0) { cur = {}; continue; }
+    if (upper.indexOf('END:VEVENT') === 0) {
+      if (cur) {
+        const ev = buildIcsEvent(cur);
+        if (ev) events.push(ev);
+      }
+      cur = null;
+      continue;
+    }
+    if (upper.indexOf('BEGIN:VALARM') === 0) { inAlarm = true; continue; }
+    if (upper.indexOf('END:VALARM') === 0) { inAlarm = false; continue; }
+    if (!cur || inAlarm) continue;
+    let quoted = false;
+    let idx = -1;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') quoted = !quoted;
+      else if (ch === ':' && !quoted) { idx = i; break; }
+    }
+    if (idx < 0) continue;
+    const head = line.slice(0, idx);
+    const value = line.slice(idx + 1);
+    const parts = head.split(';');
+    const name = parts[0].toUpperCase();
+    const params = {};
+    for (let i = 1; i < parts.length; i++) {
+      const eq = parts[i].indexOf('=');
+      if (eq > 0) params[parts[i].slice(0, eq).toUpperCase()] = parts[i].slice(eq + 1).replace(/^"|"$/g, '');
+    }
+    if (!(name in cur)) cur[name] = { params: params, value: value };
+  }
+  return events;
+}
+function icsUnescape(v) {
+  return v.replace(/\\([nN,;\\])/g, (m, c) => (c === 'n' || c === 'N' ? '\n' : c));
+}
+
+function htmlToText(htmlStr) {
+  const doc = new DOMParser().parseFromString(htmlStr, 'text/html');
+  return (doc.body.textContent || '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+}
+
+function zonedToUtc(y, mo, d, h, mi, s, tz) {
+  const guess = Date.UTC(y, mo - 1, d, h, mi, s);
+  try {
+    const dtf = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, hour12: false,
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+    });
+    const map = {};
+    for (const p of dtf.formatToParts(new Date(guess))) map[p.type] = p.value;
+    const asUtc = Date.UTC(+map.year, +map.month - 1, +map.day, (+map.hour) % 24, +map.minute, +map.second);
+    return new Date(guess - (asUtc - guess));
+  } catch (e) {
+    return new Date(guess);
+  }
+}
+
+function parseIcsDate(prop) {
+  if (!prop) return null;
+  const v = prop.value.trim();
+  let m = /^(\d{4})(\d{2})(\d{2})$/.exec(v);
+  if (prop.params.VALUE === 'DATE' || m) {
+    if (!m) return null;
+    return { date: new Date(+m[1], +m[2] - 1, +m[3]), allDay: true };
+  }
+  m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/.exec(v);
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3], h = +m[4], mi = +m[5], s = +m[6];
+  if (m[7] === 'Z') return { date: new Date(Date.UTC(y, mo - 1, d, h, mi, s)), allDay: false };
+  const tzid = prop.params.TZID;
+  if (tzid) return { date: zonedToUtc(y, mo, d, h, mi, s, tzid), allDay: false };
+  return { date: new Date(Date.UTC(y, mo - 1, d, h, mi, s)), allDay: false };
+}
+
+function classifyText(title, cats) {
+  const t = (title + ' ' + cats).toLowerCase();
+  const has = function () { return Array.from(arguments).some((x) => t.indexOf(x) !== -1); };
+  if (has('quiz', 'exam', 'тест', 'экзамен', 'контрольн', 'מבחן', 'בוחן')) return 'quiz';
+  if (has('due', 'deadline', 'assign', 'submission', 'дедлайн', 'срок', 'задолж', 'הגשה', 'מטלה')) return 'deadline';
+  if (has('lecture', 'lesson', 'class', 'занят', 'лекци', 'урок', 'семинар', 'практик', 'שיעור', 'הרצאה', 'תרגול')) return 'lesson';
+  return 'event';
+}
+
+function buildIcsEvent(f) {
+  const startP = parseIcsDate(f.DTSTART);
+  if (!startP) return null;
+  const endP = parseIcsDate(f.DTEND);
+  let end = endP ? endP.date : startP.date;
+  if (startP.allDay && (!endP || end <= startP.date)) end = new Date(startP.date.getTime() + 86400000);
+  const title = f.SUMMARY ? icsUnescape(f.SUMMARY.value).trim() : '(без названия)';
+  const description = f.DESCRIPTION ? htmlToText(icsUnescape(f.DESCRIPTION.value)) : '';
+  const location = f.LOCATION ? icsUnescape(f.LOCATION.value).trim() : '';
+  const cats = f.CATEGORIES
+    ? icsUnescape(f.CATEGORIES.value).split(',').map((c) => c.trim()).filter(Boolean)
+    : [];
+  const linkMatch = ((f.URL ? f.URL.value : '') + ' ' + location + ' ' + description)
+    .match(/https?:\/\/[^\s<>"']+/);
+  return {
+    uid: f.UID ? f.UID.value : title + startP.date.toISOString(),
+    title: title,
+    course: cats[0] || '',
+    type: classifyText(title, cats.join(' ')),
+    start: startP.date,
+    end: end,
+    allDay: startP.allDay,
+    location: location,
+    link: linkMatch ? linkMatch[0].replace(/[).,;]+$/, '') : '',
+    description: description.slice(0, 600),
+  };
+}
+
+
+
+
+

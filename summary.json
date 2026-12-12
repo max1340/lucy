@@ -1,0 +1,1 @@
+{"status": "not_configured", "message": "MOODLE_ICS_URL не задана. Укажите ссылку экспорта Moodle в настройках страницы или в переменных репозитория (Settings → Secrets and variables → Actions).", "checked_at": null, "updated_at": null, "source_host": "", "event_count": 0, "upcoming_count": 0, "window_days": 14, "events": []}
