@@ -359,7 +359,7 @@ function renderEvents() {
   const list = state.events
     .filter((e) => e.end >= now && e.start <= horizon)
     .filter((e) => !q || (e.title + ' ' + e.course + ' ' + e.location).toLowerCase().includes(q))
-    .filter((e) => state.eventFilter !== 'deadlines' || e.type !== 'opening')
+    .filter((e) => state.eventFilter !== 'deadlines' || e.type === 'deadline')
     .sort((a, b) => a.start - b.start);
 
   const groups = [
