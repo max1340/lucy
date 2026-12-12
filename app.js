@@ -23,12 +23,6 @@ const fmtFull = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long'
 
 const TYPE_LABELS = { lesson: 'Занятие', deadline: 'Дедлайн', quiz: 'Тест', event: 'Событие' };
 
-function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
-    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-  ));
-}
-
 function loadSettings() {
   try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch (e) { return {}; }
 }
@@ -64,7 +58,64 @@ function timeRange(ev) {
   return ev.end > ev.start ? s + '–' + fmtTime.format(ev.end) : s;
 }
 
+/* ---------- Вкладки календаря и настроек ---------- */
+
+function hashTab() {
+  return window.location.hash === '#settings' ? 'settings' : 'calendar';
+}
+
+function activateTab(name, options) {
+  const target = name === 'settings' ? 'settings' : 'calendar';
+  const tabs = Array.from(document.querySelectorAll('[role="tab"][data-tab]'));
+  const panels = Array.from(document.querySelectorAll('[role="tabpanel"][data-panel]'));
+  const selected = tabs.find((tab) => tab.dataset.tab === target);
+  if (!selected) return;
+
+  tabs.forEach((tab) => {
+    const isSelected = tab === selected;
+    tab.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+    tab.tabIndex = isSelected ? 0 : -1;
+  });
+  panels.forEach((panel) => {
+    panel.hidden = panel.dataset.panel !== target;
+  });
+
+  if (options && options.updateHash && window.location.hash !== '#' + target) {
+    history.pushState({ tab: target }, '', '#' + target);
+  }
+  if (options && options.focus) selected.focus();
+}
+
+function initTabs() {
+  const tabs = Array.from(document.querySelectorAll('[role="tab"][data-tab]'));
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => {
+      activateTab(tab.dataset.tab, { updateHash: true });
+    });
+    tab.addEventListener('keydown', (event) => {
+      let nextIndex = -1;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+        nextIndex = (index + 1) % tabs.length;
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+        nextIndex = (index - 1 + tabs.length) % tabs.length;
+      } else if (event.key === 'Home') {
+        nextIndex = 0;
+      } else if (event.key === 'End') {
+        nextIndex = tabs.length - 1;
+      }
+      if (nextIndex < 0) return;
+      event.preventDefault();
+      activateTab(tabs[nextIndex].dataset.tab, { updateHash: true, focus: true });
+    });
+  });
+  window.addEventListener('popstate', () => {
+    activateTab(hashTab(), { updateHash: false });
+  });
+  activateTab(hashTab(), { updateHash: false });
+}
+
 function init() {
+  initTabs();
   const s = loadSettings();
   $('moodle-url').value = s.url || '';
   $('gh-token').value = s.token || '';
@@ -112,7 +163,7 @@ async function loadSummary() {
     $('status-pill').textContent = 'нет данных';
     $('status-pill').className = 'pill pill-err';
     showStatusMessage('Не удалось загрузить summary.json (' + err.message +
-      '). Настройте ссылку Moodle ниже и запустите синхронизацию.');
+      '). Откройте вкладку «Настройки», укажите ссылку Moodle и запустите синхронизацию.');
     renderAll();
   }
 }
@@ -161,6 +212,38 @@ function renderStatus() {
 
 /* ---------- Ближайшее занятие и обратный отсчёт ---------- */
 
+function makeElement(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+function makeBidiElement(tag, className, text) {
+  const el = makeElement(tag, className, text);
+  el.setAttribute('dir', 'auto');
+  return el;
+}
+
+function appendMetaItem(parent, node) {
+  if (parent.childElementCount) {
+    const separator = makeElement('span', 'meta-sep', '·');
+    separator.setAttribute('aria-hidden', 'true');
+    parent.appendChild(separator);
+  }
+  parent.appendChild(node);
+}
+
+function renderMeta(target, bits) {
+  target.textContent = '';
+  for (const bit of bits) {
+    const node = bit.bidi
+      ? makeBidiElement('span', 'bidi-text', bit.text)
+      : makeElement('span', '', bit.text);
+    appendMetaItem(target, node);
+  }
+}
+
 function renderNext() {
   const now = new Date();
   const next = state.events.find((e) => e.end >= now);
@@ -175,12 +258,15 @@ function renderNext() {
   }
   title.textContent = next.title;
   const bits = [];
-  if (next.course) bits.push(next.course);
-  bits.push(next.allDay
-    ? fmtDay.format(next.start) + ', весь день'
-    : fmtDay.format(next.start) + ', ' + timeRange(next));
-  if (next.location) bits.push(next.location);
-  meta.textContent = bits.join(' · ');
+  if (next.course) bits.push({ text: next.course, bidi: true });
+  bits.push({
+    text: next.allDay
+      ? fmtDay.format(next.start) + ', весь день'
+      : fmtDay.format(next.start) + ', ' + timeRange(next),
+    bidi: false,
+  });
+  if (next.location) bits.push({ text: next.location, bidi: true });
+  renderMeta(meta, bits);
   cd.textContent = countdownText(next, now);
 }
 
@@ -244,37 +330,47 @@ function renderEvents() {
 }
 
 function eventNode(ev, now) {
-  const wrap = document.createElement('div');
-  wrap.className = 'event';
+  const wrap = makeElement('div', 'event');
 
-  const time = document.createElement('div');
-  time.className = 'event-time';
+  const time = makeElement('div', 'event-time');
   const d = dayDiff(ev.start, now);
   const dayLabel = d > 1 ? fmtDay.format(ev.start) : '';
   if (ev.allDay) {
-    time.innerHTML = '<strong>весь день</strong>' + esc(dayLabel);
+    time.appendChild(makeElement('strong', '', 'весь день'));
   } else {
-    time.innerHTML = '<strong>' + esc(fmtTime.format(ev.start)) + '</strong>' +
-      (ev.end > ev.start ? esc(fmtTime.format(ev.end)) : '') +
-      (dayLabel ? '<br>' + esc(dayLabel) : '');
+    time.appendChild(makeElement('strong', '', fmtTime.format(ev.start)));
+    if (ev.end > ev.start) {
+      time.appendChild(makeElement('span', 'event-time-end', fmtTime.format(ev.end)));
+    }
   }
+  if (dayLabel) time.appendChild(makeElement('span', 'event-time-date', dayLabel));
 
-  const body = document.createElement('div');
-  body.className = 'event-body';
+  const body = makeElement('div', 'event-body');
+  const titleRow = makeElement('div', 'event-title-row');
+  const title = makeBidiElement('span', 'event-title bidi-text', ev.title);
   const label = TYPE_LABELS[ev.type] || TYPE_LABELS.event;
   const badgeCls = ev.type === 'deadline' ? 'badge badge-deadline' : 'badge';
-  let html = '<div class="event-title">' + esc(ev.title) +
-    '<span class="' + badgeCls + '">' + esc(label) + '</span></div>';
+  const badge = makeElement('span', badgeCls, label);
+  titleRow.appendChild(title);
+  titleRow.appendChild(badge);
+  body.appendChild(titleRow);
+
   if (ev.course && ev.course !== ev.title) {
-    html += '<div class="event-course">' + esc(ev.course) + '</div>';
+    body.appendChild(makeBidiElement('div', 'event-course', ev.course));
   }
-  const extras = [];
-  if (ev.location) extras.push(esc(ev.location));
+
+  const extras = makeElement('div', 'event-extra');
+  if (ev.location) {
+    appendMetaItem(extras, makeBidiElement('span', '', ev.location));
+  }
   if (ev.link && /^https?:/i.test(ev.link)) {
-    extras.push('<a href="' + esc(ev.link) + '" target="_blank" rel="noopener">Онлайн-ссылка</a>');
+    const link = makeElement('a', '', 'Онлайн-ссылка');
+    link.href = ev.link;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    appendMetaItem(extras, link);
   }
-  if (extras.length) html += '<div class="event-extra">' + extras.join(' · ') + '</div>';
-  body.innerHTML = html;
+  if (extras.childElementCount) body.appendChild(extras);
 
   wrap.appendChild(time);
   wrap.appendChild(body);
@@ -441,6 +537,7 @@ async function localPreview(url) {
   renderAll();
   setSettingsStatus('Предпросмотр построен локально: ' + events.length +
     ' событий на 14 дней. Для автообновления добавьте GitHub-токен.', 'ok');
+  activateTab('calendar', { updateHash: true });
 }
 
 /* Мини-парсер iCal для предпросмотра (аналог sync.py, упрощённый). */

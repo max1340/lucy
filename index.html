@@ -21,89 +21,102 @@
 
     <p id="status-message" class="status-message" hidden></p>
 
-    <section class="card next-card" aria-live="polite">
-      <div class="next-label">Ближайшее занятие</div>
-      <div id="next-title" class="next-title">—</div>
-      <div id="next-meta" class="next-meta muted"></div>
-      <div id="next-countdown" class="next-countdown"></div>
-    </section>
+    <nav class="tabs" role="tablist" aria-label="Разделы страницы">
+      <button class="tab" id="tab-calendar" type="button" role="tab"
+              aria-selected="true" aria-controls="panel-calendar" data-tab="calendar">Календарь</button>
+      <button class="tab" id="tab-settings" type="button" role="tab"
+              aria-selected="false" aria-controls="panel-settings" data-tab="settings" tabindex="-1">Настройки</button>
+    </nav>
 
-    <section class="card">
-      <div class="section-head">
-        <h2>Предстоящие события</h2>
-        <span id="upcoming-count" class="muted small"></span>
+    <main>
+      <div id="panel-calendar" class="tab-panel" role="tabpanel" aria-labelledby="tab-calendar" data-panel="calendar">
+        <section class="card next-card" aria-live="polite">
+          <div class="next-label">Ближайшее занятие</div>
+          <div id="next-title" class="next-title bidi-text" dir="auto">—</div>
+          <div id="next-meta" class="next-meta muted"></div>
+          <div id="next-countdown" class="next-countdown"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-head">
+            <h2>Предстоящие события</h2>
+            <span id="upcoming-count" class="muted small"></span>
+          </div>
+          <input id="search" class="input" type="search" placeholder="Поиск по предмету или событию…" aria-label="Поиск по предмету или событию">
+          <div id="events"></div>
+          <p id="events-empty" class="muted empty" hidden>Нет предстоящих событий на ближайшие 14 дней.</p>
+        </section>
+
+        <section class="card" id="subscribe">
+          <h2>Подписка на календарь</h2>
+          <p class="muted">Добавьте календарь в своё приложение — он обновляется автоматически вместе с Moodle.</p>
+          <div class="link-row">
+            <code class="link-code" id="https-link">https://max1340.github.io/lucy/calendar.ics</code>
+            <button class="btn btn-secondary" type="button" data-copy="https">Копировать</button>
+          </div>
+          <div class="link-row">
+            <code class="link-code" id="webcal-link">webcal://max1340.github.io/lucy/calendar.ics</code>
+            <button class="btn btn-secondary" type="button" data-copy="webcal">Копировать</button>
+          </div>
+          <div class="btn-row">
+            <a class="btn" id="google-btn" target="_blank" rel="noopener">В Google Календарь</a>
+            <a class="btn" id="apple-btn">В Apple Календарь</a>
+          </div>
+          <details class="hint">
+            <summary>Как добавить вручную</summary>
+            <ul>
+              <li><strong>Google Календарь:</strong> Другие календари → «+» → «По URL» → вставьте https-ссылку выше.</li>
+              <li><strong>Apple Календарь:</strong> Файл → «Новая подписка на календарь…» → вставьте webcal-ссылку (на iPhone просто нажмите кнопку выше).</li>
+              <li><strong>Outlook:</strong> Добавить календарь → «Подписаться из интернета» → https-ссылка.</li>
+            </ul>
+            <p class="muted small">Приложения обновляют подписку по своему расписанию (обычно раз в несколько часов — до суток).</p>
+          </details>
+        </section>
       </div>
-      <input id="search" class="input" type="search" placeholder="Поиск по предмету или событию…" aria-label="Поиск по предмету или событию">
-      <div id="events"></div>
-      <p id="events-empty" class="muted empty" hidden>Нет предстоящих событий на ближайшие 14 дней.</p>
-    </section>
 
-    <section class="card" id="subscribe">
-      <h2>Подписка на календарь</h2>
-      <p class="muted">Добавьте календарь в своё приложение — он обновляется автоматически вместе с Moodle.</p>
-      <div class="link-row">
-        <code class="link-code" id="https-link">https://max1340.github.io/lucy/calendar.ics</code>
-        <button class="btn btn-secondary" type="button" data-copy="https">Копировать</button>
+      <div id="panel-settings" class="tab-panel" role="tabpanel" aria-labelledby="tab-settings" data-panel="settings" hidden>
+        <section class="card" id="settings-card">
+          <h2>Настройки</h2>
+
+          <label class="field">
+            <span class="field-label">Ссылка экспорта Moodle (.ics)</span>
+            <input id="moodle-url" class="input" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+                   placeholder="https://moodle.example.com/calendar/export_execute.php?…">
+          </label>
+          <p class="hint-text">Где взять: Moodle → Календарь → «Экспорт календаря» → все курсы, ближайшие 60 дней → «Получить ссылку на календарь».</p>
+
+          <label class="field">
+            <span class="field-label">Частота обновления</span>
+            <select id="frequency" class="input">
+              <option value="0 6 * * *">Раз в день (06:00 UTC)</option>
+              <option value="0 */12 * * *">Каждые 12 часов</option>
+              <option value="0 */6 * * *">Каждые 6 часов</option>
+              <option value="0 */3 * * *">Каждые 3 часа</option>
+              <option value="custom">Свой cron…</option>
+            </select>
+          </label>
+          <label class="field" id="custom-cron-field" hidden>
+            <span class="field-label">Cron-выражение (UTC)</span>
+            <input id="custom-cron" class="input" type="text" autocomplete="off" spellcheck="false" placeholder="0 */6 * * *">
+          </label>
+
+          <label class="field">
+            <span class="field-label">GitHub Personal Access Token</span>
+            <input id="gh-token" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_… или ghp_…">
+          </label>
+          <p class="hint-text">Токен хранится только в localStorage вашего браузера и отправляется только на api.github.com.
+            Права fine-grained токена для репозитория <code>max1340/lucy</code>: Actions (read/write), Variables (read/write),
+            Contents (read/write); для смены расписания classic-токену нужен scope <code>workflow</code>.</p>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" type="button" id="save-btn">Сохранить и обновить сейчас</button>
+            <button class="btn btn-secondary" type="button" id="preview-btn">Локальный предпросмотр</button>
+          </div>
+          <p id="settings-status" class="settings-status" role="status"></p>
+          <p class="muted small" id="last-sync"></p>
+        </section>
       </div>
-      <div class="link-row">
-        <code class="link-code" id="webcal-link">webcal://max1340.github.io/lucy/calendar.ics</code>
-        <button class="btn btn-secondary" type="button" data-copy="webcal">Копировать</button>
-      </div>
-      <div class="btn-row">
-        <a class="btn" id="google-btn" target="_blank" rel="noopener">В Google Календарь</a>
-        <a class="btn" id="apple-btn">В Apple Календарь</a>
-      </div>
-      <details class="hint">
-        <summary>Как добавить вручную</summary>
-        <ul>
-          <li><strong>Google Календарь:</strong> Другие календари → «+» → «По URL» → вставьте https-ссылку выше.</li>
-          <li><strong>Apple Календарь:</strong> Файл → «Новая подписка на календарь…» → вставьте webcal-ссылку (на iPhone просто нажмите кнопку выше).</li>
-          <li><strong>Outlook:</strong> Добавить календарь → «Подписаться из интернета» → https-ссылка.</li>
-        </ul>
-        <p class="muted small">Приложения обновляют подписку по своему расписанию (обычно раз в несколько часов — до суток).</p>
-      </details>
-    </section>
-
-    <section class="card" id="settings">
-      <h2>Настройки</h2>
-
-      <label class="field">
-        <span class="field-label">Ссылка экспорта Moodle (.ics)</span>
-        <input id="moodle-url" class="input" type="url" inputmode="url" autocomplete="off" spellcheck="false"
-               placeholder="https://moodle.example.com/calendar/export_execute.php?…">
-      </label>
-      <p class="hint-text">Где взять: Moodle → Календарь → «Экспорт календаря» → все курсы, ближайшие 60 дней → «Получить ссылку на календарь».</p>
-
-      <label class="field">
-        <span class="field-label">Частота обновления</span>
-        <select id="frequency" class="input">
-          <option value="0 6 * * *">Раз в день (06:00 UTC)</option>
-          <option value="0 */12 * * *">Каждые 12 часов</option>
-          <option value="0 */6 * * *">Каждые 6 часов</option>
-          <option value="0 */3 * * *">Каждые 3 часа</option>
-          <option value="custom">Свой cron…</option>
-        </select>
-      </label>
-      <label class="field" id="custom-cron-field" hidden>
-        <span class="field-label">Cron-выражение (UTC)</span>
-        <input id="custom-cron" class="input" type="text" autocomplete="off" spellcheck="false" placeholder="0 */6 * * *">
-      </label>
-
-      <label class="field">
-        <span class="field-label">GitHub Personal Access Token</span>
-        <input id="gh-token" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_… или ghp_…">
-      </label>
-      <p class="hint-text">Токен хранится только в localStorage вашего браузера и отправляется только на api.github.com.
-        Права fine-grained токена для репозитория <code>max1340/lucy</code>: Actions (read/write), Variables (read/write),
-        Contents (read/write); для смены расписания classic-токену нужен scope <code>workflow</code>.</p>
-
-      <div class="btn-row">
-        <button class="btn btn-primary" type="button" id="save-btn">Сохранить и обновить сейчас</button>
-        <button class="btn btn-secondary" type="button" id="preview-btn">Локальный предпросмотр</button>
-      </div>
-      <p id="settings-status" class="settings-status" role="status"></p>
-      <p class="muted small" id="last-sync"></p>
-    </section>
+    </main>
 
     <footer class="footer muted small">
       Lucy · GitHub Pages + GitHub Actions · без сторонних серверов и трекеров
