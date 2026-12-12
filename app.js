@@ -71,6 +71,10 @@ function activateTab(name, options) {
   const selected = tabs.find((tab) => tab.dataset.tab === target);
   if (!selected) return;
 
+  // Фокус внутри панели, которая сейчас будет скрыта, нужно перенести на вкладку.
+  const focusWillBeHidden = panels.some((panel) =>
+    panel.dataset.panel !== target && panel.contains(document.activeElement));
+
   tabs.forEach((tab) => {
     const isSelected = tab === selected;
     tab.setAttribute('aria-selected', isSelected ? 'true' : 'false');
@@ -81,9 +85,15 @@ function activateTab(name, options) {
   });
 
   if (options && options.updateHash && window.location.hash !== '#' + target) {
-    history.pushState({ tab: target }, '', '#' + target);
+    // historyMode: 'push' (по умолчанию, мышь/предпросмотр) или 'replace' (клавиатура).
+    const method = options.historyMode === 'replace' ? 'replaceState' : 'pushState';
+    history[method]({ tab: target }, '', '#' + target);
   }
-  if (options && options.focus) selected.focus();
+  if ((options && options.focus) || focusWillBeHidden) selected.focus();
+}
+
+function syncTabFromLocation() {
+  activateTab(hashTab(), { updateHash: false });
 }
 
 function initTabs() {
@@ -105,13 +115,12 @@ function initTabs() {
       }
       if (nextIndex < 0) return;
       event.preventDefault();
-      activateTab(tabs[nextIndex].dataset.tab, { updateHash: true, focus: true });
+      activateTab(tabs[nextIndex].dataset.tab, { updateHash: true, historyMode: 'replace', focus: true });
     });
   });
-  window.addEventListener('popstate', () => {
-    activateTab(hashTab(), { updateHash: false });
-  });
-  activateTab(hashTab(), { updateHash: false });
+  window.addEventListener('popstate', syncTabFromLocation);
+  window.addEventListener('hashchange', syncTabFromLocation);
+  syncTabFromLocation();
 }
 
 function init() {
@@ -219,19 +228,33 @@ function makeElement(tag, className, text) {
   return el;
 }
 
-function makeBidiElement(tag, className, text) {
-  const el = makeElement(tag, className, text);
-  el.setAttribute('dir', 'auto');
+function bidiDirection(text) {
+  return /[\u0590-\u05FF\uFB1D-\uFB4F\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text || '')
+    ? 'rtl'
+    : 'ltr';
+}
+
+function setBidiText(el, text) {
+  el.textContent = text;
+  el.setAttribute('dir', bidiDirection(text));
   return el;
 }
 
+function makeBidiElement(tag, className, text) {
+  const el = makeElement(tag, className);
+  return setBidiText(el, text);
+}
+
 function appendMetaItem(parent, node) {
+  if (!node || !node.textContent) return;
+  const wrap = makeElement('span', 'meta-item');
   if (parent.childElementCount) {
     const separator = makeElement('span', 'meta-sep', '·');
     separator.setAttribute('aria-hidden', 'true');
-    parent.appendChild(separator);
+    wrap.appendChild(separator);
   }
-  parent.appendChild(node);
+  wrap.appendChild(node);
+  parent.appendChild(wrap);
 }
 
 function renderMeta(target, bits) {
@@ -251,12 +274,12 @@ function renderNext() {
   const meta = $('next-meta');
   const cd = $('next-countdown');
   if (!next) {
-    title.textContent = 'Нет предстоящих событий';
+    setBidiText(title, 'Нет предстоящих событий');
     meta.textContent = 'На ближайшие 14 дней ничего не найдено.';
     cd.textContent = '';
     return;
   }
-  title.textContent = next.title;
+  setBidiText(title, next.title);
   const bits = [];
   if (next.course) bits.push({ text: next.course, bidi: true });
   bits.push({
@@ -361,7 +384,7 @@ function eventNode(ev, now) {
 
   const extras = makeElement('div', 'event-extra');
   if (ev.location) {
-    appendMetaItem(extras, makeBidiElement('span', '', ev.location));
+    appendMetaItem(extras, makeBidiElement('span', 'bidi-text', ev.location));
   }
   if (ev.link && /^https?:/i.test(ev.link)) {
     const link = makeElement('a', '', 'Онлайн-ссылка');
