@@ -15,13 +15,14 @@ const state = {
   summary: null, // последний summary.json с сервера
   events: [],    // нормализованные предстоящие события
   local: false,  // режим локального предпросмотра
+  eventFilter: 'all', // сегментный фильтр списка: all | deadlines
 };
 
 const fmtTime = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
 const fmtDay = new Intl.DateTimeFormat('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
 const fmtFull = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
-const TYPE_LABELS = { lesson: 'Занятие', deadline: 'Дедлайн', quiz: 'Тест', event: 'Событие' };
+const TYPE_LABELS = { lesson: 'Занятие', deadline: 'Дедлайн', quiz: 'Тест', opening: 'Открытие', event: 'Событие' };
 
 function loadSettings() {
   try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch (e) { return {}; }
@@ -32,11 +33,16 @@ function saveSettings(s) {
 }
 
 function normalizeEvent(e) {
+  const title = e.title || '(без названия)';
+  // Классификация по названию: явные правила closes/opens переопределяют переданный тип;
+  // при общем результате 'event' сохраняется исходный тип сервера как запасной вариант.
+  const classified = classifyText(title, '');
+  const type = classified !== 'event' ? classified : (e.type || 'event');
   return {
     uid: e.uid || '',
-    title: e.title || '(без названия)',
+    title: title,
     course: e.course || '',
-    type: e.type || 'event',
+    type: type,
     start: new Date(e.start),
     end: new Date(e.end || e.start),
     allDay: !!e.all_day,
@@ -148,6 +154,7 @@ function init() {
     btn.addEventListener('click', () => copyLink(btn));
   });
   $('search').addEventListener('input', renderEvents);
+  initEventFilter();
   $('save-btn').addEventListener('click', saveAndSync);
   $('preview-btn').addEventListener('click', () => localPreview($('moodle-url').value.trim()));
 
@@ -260,11 +267,28 @@ function appendMetaItem(parent, node) {
 function renderMeta(target, bits) {
   target.textContent = '';
   for (const bit of bits) {
-    const node = bit.bidi
+    const node = bit.node || (bit.bidi
       ? makeBidiElement('span', 'bidi-text', bit.text)
-      : makeElement('span', '', bit.text);
+      : makeElement('span', '', bit.text));
     appendMetaItem(target, node);
   }
+}
+
+/* Разбирает «80125-Название» на код и название; без совпадения код пустой. */
+function splitCourse(course) {
+  const trimmed = String(course || '').trim();
+  const m = /^(\d+)-\s*(.+)$/.exec(trimmed);
+  if (!m) return { code: '', name: trimmed };
+  return { code: m[1], name: m[2].trim() };
+}
+
+/* Узел курса: span.course-code (если есть код) и span.course-name.bidi-text. */
+function courseNode(course, className) {
+  const wrap = makeElement('div', className);
+  const parts = splitCourse(course);
+  if (parts.code) wrap.appendChild(makeElement('span', 'course-code', parts.code));
+  if (parts.name) wrap.appendChild(makeBidiElement('span', 'course-name bidi-text', parts.name));
+  return wrap;
 }
 
 function renderNext() {
@@ -281,7 +305,7 @@ function renderNext() {
   }
   setBidiText(title, next.title);
   const bits = [];
-  if (next.course) bits.push({ text: next.course, bidi: true });
+  if (next.course) bits.push({ node: courseNode(next.course, 'next-course') });
   bits.push({
     text: next.allDay
       ? fmtDay.format(next.start) + ', весь день'
@@ -293,6 +317,7 @@ function renderNext() {
   cd.textContent = countdownText(next, now);
 }
 
+/* Только относительный отсчёт: дата и время выводятся в #next-meta. */
 function countdownText(ev, now) {
   if (ev.allDay) {
     const d = dayDiff(ev.start, now);
@@ -303,13 +328,29 @@ function countdownText(ev, now) {
   if (ev.start <= now && ev.end >= now) return 'идёт сейчас';
   const mins = Math.ceil((ev.start - now) / 60000);
   if (mins < 60) return 'через ' + mins + ' мин';
+  if (mins < 1440) return 'через ' + Math.floor(mins / 60) + ' ч ' + (mins % 60) + ' мин';
   const d = dayDiff(ev.start, now);
-  const t = fmtTime.format(ev.start);
-  if (d === 0) return 'сегодня в ' + t + ' (через ' + Math.floor(mins / 60) + ' ч ' + (mins % 60) + ' мин)';
-  if (d === 1) return 'завтра в ' + t;
-  return fmtDay.format(ev.start) + ' в ' + t;
+  return 'через ' + d + ' дн.';
 }
-/* ---------- Список событий: группы, поиск ---------- */
+/* ---------- Список событий: группы, поиск, фильтр ---------- */
+
+/* Сегментный фильтр: принимает только all и deadlines. */
+function setEventFilter(filter) {
+  if (filter !== 'all' && filter !== 'deadlines') return;
+  state.eventFilter = filter;
+  document.querySelectorAll('[data-event-filter]').forEach((btn) => {
+    const active = btn.dataset.eventFilter === filter;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  renderEvents();
+}
+
+function initEventFilter() {
+  document.querySelectorAll('[data-event-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => setEventFilter(btn.dataset.eventFilter));
+  });
+}
 
 function renderEvents() {
   const now = new Date();
@@ -318,6 +359,7 @@ function renderEvents() {
   const list = state.events
     .filter((e) => e.end >= now && e.start <= horizon)
     .filter((e) => !q || (e.title + ' ' + e.course + ' ' + e.location).toLowerCase().includes(q))
+    .filter((e) => state.eventFilter !== 'deadlines' || e.type !== 'opening')
     .sort((a, b) => a.start - b.start);
 
   const groups = [
@@ -344,11 +386,17 @@ function renderEvents() {
       shown++;
     }
   }
+  const deadlinesOnly = state.eventFilter === 'deadlines';
   const empty = $('events-empty');
   empty.hidden = shown > 0;
-  empty.textContent = q
-    ? 'Ничего не найдено по запросу «' + $('search').value.trim() + '».'
-    : 'Нет предстоящих событий на ближайшие 14 дней.';
+  if (q) {
+    empty.textContent = 'Ничего не найдено по запросу «' + $('search').value.trim() + '»' +
+      (deadlinesOnly ? ' среди дедлайнов' : '') + '.';
+  } else if (deadlinesOnly) {
+    empty.textContent = 'Нет дедлайнов на ближайшие 14 дней (фильтр «Только дедлайны»).';
+  } else {
+    empty.textContent = 'Нет предстоящих событий на ближайшие 14 дней.';
+  }
   $('upcoming-count').textContent = shown ? shown + ' за 14 дней' : '';
 }
 
@@ -372,14 +420,14 @@ function eventNode(ev, now) {
   const titleRow = makeElement('div', 'event-title-row');
   const title = makeBidiElement('span', 'event-title bidi-text', ev.title);
   const label = TYPE_LABELS[ev.type] || TYPE_LABELS.event;
-  const badgeCls = ev.type === 'deadline' ? 'badge badge-deadline' : 'badge';
+  const badgeCls = ev.type === 'deadline' ? 'badge badge-deadline' : ev.type === 'opening' ? 'badge badge-opening' : 'badge';
   const badge = makeElement('span', badgeCls, label);
   titleRow.appendChild(title);
   titleRow.appendChild(badge);
   body.appendChild(titleRow);
 
   if (ev.course && ev.course !== ev.title) {
-    body.appendChild(makeBidiElement('div', 'event-course', ev.course));
+    body.appendChild(courseNode(ev.course, 'event-course'));
   }
 
   const extras = makeElement('div', 'event-extra');
@@ -654,6 +702,10 @@ function parseIcsDate(prop) {
 }
 
 function classifyText(title, cats) {
+  // Явные правила по названию имеют приоритет (без учёта регистра для английских слов).
+  const titleLower = String(title || '').toLowerCase();
+  if (titleLower.indexOf('closes') !== -1 || titleLower.indexOf('תאריך הגשה') !== -1) return 'deadline';
+  if (titleLower.indexOf('opens') !== -1 || titleLower.indexOf('פתיחת') !== -1) return 'opening';
   const t = (title + ' ' + cats).toLowerCase();
   const has = function () { return Array.from(arguments).some((x) => t.indexOf(x) !== -1); };
   if (has('quiz', 'exam', 'тест', 'экзамен', 'контрольн', 'מבחן', 'בוחן')) return 'quiz';

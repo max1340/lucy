@@ -42,35 +42,15 @@
             <h2>Предстоящие события</h2>
             <span id="upcoming-count" class="muted small"></span>
           </div>
-          <input id="search" class="input" type="search" placeholder="Поиск по предмету или событию…" aria-label="Поиск по предмету или событию">
+          <div class="events-toolbar">
+            <input id="search" class="input" type="search" placeholder="Поиск по предмету или событию…" aria-label="Поиск по предмету или событию">
+            <div class="segmented-filter" role="group" aria-label="Фильтр событий">
+              <button type="button" class="segment is-active" data-event-filter="all" aria-pressed="true">Все</button>
+              <button type="button" class="segment" data-event-filter="deadlines" aria-pressed="false">Только дедлайны</button>
+            </div>
+          </div>
           <div id="events"></div>
           <p id="events-empty" class="muted empty" hidden>Нет предстоящих событий на ближайшие 14 дней.</p>
-        </section>
-
-        <section class="card" id="subscribe">
-          <h2>Подписка на календарь</h2>
-          <p class="muted">Добавьте календарь в своё приложение — он обновляется автоматически вместе с Moodle.</p>
-          <div class="link-row">
-            <code class="link-code" id="https-link">https://max1340.github.io/lucy/calendar.ics</code>
-            <button class="btn btn-secondary" type="button" data-copy="https">Копировать</button>
-          </div>
-          <div class="link-row">
-            <code class="link-code" id="webcal-link">webcal://max1340.github.io/lucy/calendar.ics</code>
-            <button class="btn btn-secondary" type="button" data-copy="webcal">Копировать</button>
-          </div>
-          <div class="btn-row">
-            <a class="btn" id="google-btn" target="_blank" rel="noopener">В Google Календарь</a>
-            <a class="btn" id="apple-btn">В Apple Календарь</a>
-          </div>
-          <details class="hint">
-            <summary>Как добавить вручную</summary>
-            <ul>
-              <li><strong>Google Календарь:</strong> Другие календари → «+» → «По URL» → вставьте https-ссылку выше.</li>
-              <li><strong>Apple Календарь:</strong> Файл → «Новая подписка на календарь…» → вставьте webcal-ссылку (на iPhone просто нажмите кнопку выше).</li>
-              <li><strong>Outlook:</strong> Добавить календарь → «Подписаться из интернета» → https-ссылка.</li>
-            </ul>
-            <p class="muted small">Приложения обновляют подписку по своему расписанию (обычно раз в несколько часов — до суток).</p>
-          </details>
         </section>
       </div>
 
@@ -114,6 +94,32 @@
           </div>
           <p id="settings-status" class="settings-status" role="status"></p>
           <p class="muted small" id="last-sync"></p>
+        </section>
+
+        <section class="card" id="subscribe">
+          <h2>Подписка на календарь</h2>
+          <p class="muted">Добавьте календарь в своё приложение — он обновляется автоматически вместе с Moodle.</p>
+          <div class="link-row">
+            <code class="link-code" id="https-link">https://max1340.github.io/lucy/calendar.ics</code>
+            <button class="btn btn-secondary" type="button" data-copy="https">Копировать</button>
+          </div>
+          <div class="link-row">
+            <code class="link-code" id="webcal-link">webcal://max1340.github.io/lucy/calendar.ics</code>
+            <button class="btn btn-secondary" type="button" data-copy="webcal">Копировать</button>
+          </div>
+          <div class="btn-row">
+            <a class="btn" id="google-btn" target="_blank" rel="noopener">В Google Календарь</a>
+            <a class="btn" id="apple-btn">В Apple Календарь</a>
+          </div>
+          <details class="hint">
+            <summary>Как добавить вручную</summary>
+            <ul>
+              <li><strong>Google Календарь:</strong> Другие календари → «+» → «По URL» → вставьте https-ссылку выше.</li>
+              <li><strong>Apple Календарь:</strong> Файл → «Новая подписка на календарь…» → вставьте webcal-ссылку (на iPhone просто нажмите кнопку выше).</li>
+              <li><strong>Outlook:</strong> Добавить календарь → «Подписаться из интернета» → https-ссылка.</li>
+            </ul>
+            <p class="muted small">Приложения обновляют подписку по своему расписанию (обычно раз в несколько часов — до суток).</p>
+          </details>
         </section>
       </div>
     </main>
