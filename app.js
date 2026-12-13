@@ -717,7 +717,8 @@ async function saveAndSync() {
     const secretResp = await ghFetch(token, '/repos/' + REPO + '/actions/secrets/MOODLE_ICS_URL');
     if (secretResp.status === 404) {
       setSettingsStatus(
-        'Секрет MOODLE_ICS_URL ещё не создан. Ссылка Moodle содержит authtoken, поэтому её нужно один раз сохранить в GitHub Secrets.',
+        'Секрет MOODLE_ICS_URL не найден. Создайте его в GitHub Secrets — ссылка Moodle содержит authtoken. ' +
+        'Если секрет уже создан, проверьте право токена Secrets: read.',
         'err', SECRETS_URL, 'Открыть настройки секретов');
       return;
     }
