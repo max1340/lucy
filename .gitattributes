@@ -1,0 +1,3 @@
+# Исходники — LF, а .ics обязан сохранять CRLF по RFC 5545.
+* text=auto eol=lf
+*.ics -text

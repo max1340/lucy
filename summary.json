@@ -1,43 +1,14 @@
 {
   "status": "ok",
-  "message": "Синхронизировано: 18 событий, 10 в ближайшие 14 дней.",
-  "checked_at": "2026-12-12T18:26:42Z",
-  "updated_at": "2026-12-12T18:26:42Z",
+  "message": "Синхронизировано: 18 событий, 8 в ближайшие 14 дней.",
+  "checked_at": "2026-12-13T12:51:33Z",
+  "updated_at": "2026-12-13T12:51:33Z",
   "source_host": "moodle.huji.ac.il",
   "event_count": 18,
-  "upcoming_count": 10,
+  "upcoming_count": 8,
   "window_days": 14,
+  "refresh_interval_hours": 6,
   "events": [
-    {
-      "uid": "22003@moodle.huji.ac.il/2026-27",
-      "title": "נפתח ב תרגיל 8 - אנזימים ומטבוליזם",
-      "course": "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה",
-      "categories": [
-        "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה"
-      ],
-      "type": "event",
-      "start": "2026-12-12T22:00:00Z",
-      "end": "2026-12-12T22:00:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "שימו לב! \nלתרגיל זה 2 ניסיונות מענה, ושאלות עשויות להשתנות בין ניסיונות מענה שונים."
-    },
-    {
-      "uid": "24769@moodle.huji.ac.il/2026-27",
-      "title": "מטלת מגן מספר 3 פז opens",
-      "course": "80125-מתמטיקה למדעים 1",
-      "categories": [
-        "80125-מתמטיקה למדעים 1"
-      ],
-      "type": "event",
-      "start": "2026-12-13T06:00:00Z",
-      "end": "2026-12-13T06:00:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": ""
-    },
     {
       "uid": "21784@moodle.huji.ac.il/2026-27",
       "title": "פתיחת מעבדה 7 - שני opens",
@@ -45,13 +16,15 @@
       "categories": [
         "72128-מבוא לביולוגיה של האורגניזם"
       ],
-      "type": "event",
+      "type": "opening",
       "start": "2026-12-14T10:00:00Z",
       "end": "2026-12-14T10:00:00Z",
       "all_day": false,
       "location": "",
       "link": "",
-      "description": ""
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
     },
     {
       "uid": "21785@moodle.huji.ac.il/2026-27",
@@ -60,13 +33,15 @@
       "categories": [
         "72128-מבוא לביולוגיה של האורגניזם"
       ],
-      "type": "event",
+      "type": "deadline",
       "start": "2026-12-14T10:10:00Z",
       "end": "2026-12-14T10:10:00Z",
       "all_day": false,
       "location": "",
       "link": "",
-      "description": ""
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
     },
     {
       "uid": "21773@moodle.huji.ac.il/2026-27",
@@ -75,13 +50,15 @@
       "categories": [
         "72128-מבוא לביולוגיה של האורגניזם"
       ],
-      "type": "event",
+      "type": "deadline",
       "start": "2026-12-15T12:00:00Z",
       "end": "2026-12-15T12:00:00Z",
       "all_day": false,
       "location": "",
       "link": "",
-      "description": ""
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
     },
     {
       "uid": "93566@moodle.huji.ac.il/2026-27",
@@ -96,7 +73,9 @@
       "all_day": false,
       "location": "",
       "link": "",
-      "description": ""
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
     },
     {
       "uid": "96078@moodle.huji.ac.il/2026-27",
@@ -105,13 +84,32 @@
       "categories": [
         "77133-מכניקה וזורמים למדעים"
       ],
-      "type": "event",
+      "type": "deadline",
       "start": "2026-12-17T21:59:00Z",
       "end": "2026-12-17T21:59:00Z",
       "all_day": false,
       "location": "",
       "link": "",
-      "description": ""
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "24770@moodle.huji.ac.il/2026-27",
+      "title": "מטלת מגן מספר 3 פז closes",
+      "course": "80125-מתמטיקה למדעים 1",
+      "categories": [
+        "80125-מתמטיקה למדעים 1"
+      ],
+      "type": "deadline",
+      "start": "2026-12-20T21:59:00Z",
+      "end": "2026-12-20T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
     },
     {
       "uid": "21996@moodle.huji.ac.il/2026-27",
@@ -126,22 +124,9 @@
       "all_day": false,
       "location": "",
       "link": "",
-      "description": "שימו לב! \nלתרגיל זה 2 ניסיונות מענה, ושאלות עשויות להשתנות בין ניסיונות מענה שונים."
-    },
-    {
-      "uid": "24770@moodle.huji.ac.il/2026-27",
-      "title": "מטלת מגן מספר 3 פז closes",
-      "course": "80125-מתמטיקה למדעים 1",
-      "categories": [
-        "80125-מתמטיקה למדעים 1"
-      ],
-      "type": "event",
-      "start": "2026-12-20T21:59:00Z",
-      "end": "2026-12-20T21:59:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": ""
+      "description": "שימו לב! \nלתרגיל זה 2 ניסיונות מענה, ושאלות עשויות להשתנות בין ניסיונות מענה שונים.",
+      "recurring": false,
+      "recurrence_id": null
     },
     {
       "uid": "96030@moodle.huji.ac.il/2026-27",
@@ -156,7 +141,9 @@
       "all_day": false,
       "location": "",
       "link": "",
-      "description": ""
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
     }
   ]
 }

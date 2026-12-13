@@ -8,12 +8,12 @@ Lucy — синхронизация календаря Moodle (.ics) для GitH
   * calendar.ics  — очищенный валидный календарь для подписки;
   * summary.json  — статус синхронизации и события на 14 дней вперёд.
 
-Только стандартная библиотека Python 3.9+ (zoneinfo). На системах без
-системной базы часовых поясов (Windows) помогает пакет tzdata из
-requirements.txt; без него используется запасной разбор VTIMEZONE.
+Ссылка Moodle содержит секретный authtoken, поэтому она передаётся только
+через GitHub Actions Secrets (переменную окружения) и никогда не попадает
+в файлы: в summary.json записывается лишь имя хоста.
 
-Секретная ссылка Moodle (с authtoken) никогда не записывается в файлы —
-в summary.json попадает только имя хоста.
+Зависимости: tzdata (база часовых поясов для Windows) и python-dateutil
+(разворачивание RRULE для сводки). На Linux база часовых поясов системная.
 """
 
 import hashlib
@@ -24,19 +24,34 @@ import re
 import sys
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 try:
     from zoneinfo import ZoneInfo
 except ImportError:  # Python < 3.9
     ZoneInfo = None
 
+try:
+    from dateutil.rrule import rrulestr
+except ImportError:  # сводка всё равно работает, повторения — без разворота
+    rrulestr = None
+
 WINDOW_DAYS = 14
+REFRESH_HOURS = 6
+MAX_OCCURRENCES = 500
 CALENDAR_FILE = "calendar.ics"
 SUMMARY_FILE = "summary.json"
 CALNAME = "Moodle (Lucy)"
+CALDESC = "Занятия, дедлайны и объявления из Moodle"
 PRODID = "-//Lucy//Moodle Calendar Sync//RU"
 UTC = timezone.utc
+
+# Консоль Windows может быть в cp1251; не падаем на кириллице и стрелках.
+for stream in (sys.stdout, sys.stderr):
+    try:
+        stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
 
 EMPTY_CALENDAR = (
     "BEGIN:VCALENDAR\r\n"
@@ -45,6 +60,9 @@ EMPTY_CALENDAR = (
     "CALSCALE:GREGORIAN\r\n"
     "METHOD:PUBLISH\r\n"
     "X-WR-CALNAME:" + CALNAME + "\r\n"
+    "X-WR-CALDESC:" + CALDESC + "\r\n"
+    "REFRESH-INTERVAL;VALUE=DURATION:PT" + str(REFRESH_HOURS) + "H\r\n"
+    "X-PUBLISHED-TTL:PT" + str(REFRESH_HOURS) + "H\r\n"
     "END:VCALENDAR\r\n"
 )
 
@@ -56,10 +74,10 @@ def iso_z(dt):
 
 def fetch_ics(url):
     scheme = urllib.parse.urlsplit(url).scheme.lower()
-    if scheme not in ("http", "https", "file"):
-        raise ValueError("поддерживаются только ссылки http(s)://, получено '%s://'" % scheme)
+    if scheme not in ("http", "https"):
+        raise ValueError("поддерживаются только ссылки http(s)://")
     req = urllib.request.Request(
-        url, headers={"User-Agent": "Mozilla/5.0 (compatible; LucyCalendarSync/1.0)"}
+        url, headers={"User-Agent": "Mozilla/5.0 (compatible; LucyCalendarSync/1.1)"}
     )
     with urllib.request.urlopen(req, timeout=60) as resp:
         raw = resp.read()
@@ -84,6 +102,26 @@ def split_unquoted(s, sep):
             buf = []
         else:
             buf.append(ch)
+    parts.append("".join(buf))
+    return parts
+
+
+def split_escaped_commas(s):
+    """CATEGORIES: запятая с обратным слэшем — часть значения, а не разделитель."""
+    parts, buf, i = [], [], 0
+    while i < len(s):
+        ch = s[i]
+        if ch == "\\" and i + 1 < len(s):
+            buf.append(ch)
+            buf.append(s[i + 1])
+            i += 2
+            continue
+        if ch == ",":
+            parts.append("".join(buf))
+            buf = []
+        else:
+            buf.append(ch)
+        i += 1
     parts.append("".join(buf))
     return parts
 
@@ -145,7 +183,7 @@ def parse_utc_offset(value):
     return timezone(sign * timedelta(hours=int(m.group(2)), minutes=int(m.group(3)), seconds=int(m.group(4) or 0)))
 
 
-def parse_dt(value, params, tz_fallbacks):
+def parse_dt(value, params, tz_fallbacks, unresolved=None):
     """DTSTART/DTEND -> (aware datetime в UTC, all_day) или (None, False)."""
     value = value.strip()
     if params.get("VALUE") == "DATE" or re.fullmatch(r"\d{8}", value):
@@ -174,18 +212,30 @@ def parse_dt(value, params, tz_fallbacks):
                     tz = None
             if tz is None:
                 tz = tz_fallbacks.get(tzid)
+            if tz is None and unresolved is not None:
+                unresolved.add(tzid)
         # «Плавающее» время без TZID Moodle экспортирует редко; считаем UTC.
     dt = dt.replace(tzinfo=tz or UTC)
     return dt.astimezone(UTC), False
 
 
+def parse_dt_list(value, params, tz_fallbacks, unresolved=None):
+    out = []
+    for part in split_unquoted(value, ","):
+        dt, all_day = parse_dt(part, params, tz_fallbacks, unresolved)
+        if dt is not None:
+            out.append((dt, all_day))
+    return out
+
+
 def parse_calendar(text):
-    """Разбор VCALENDAR -> список событий. Учитывает VTIMEZONE и VALARM."""
-    events = []
+    """Разбор VCALENDAR -> (события, статистика). Порядок VTIMEZONE не важен."""
+    raw_events = []
     tz_fallbacks = {}
     stack = []
     current = None
     current_tzid = None
+    total_vevents = 0
     for line in unfold(text).split("\n"):
         if not line.strip():
             continue
@@ -197,6 +247,7 @@ def parse_calendar(text):
             comp = value.strip().upper()
             stack.append(comp)
             if comp == "VEVENT":
+                total_vevents += 1
                 current = []
             continue
         if name == "END":
@@ -204,9 +255,7 @@ def parse_calendar(text):
             if stack and stack[-1] == comp:
                 stack.pop()
             if comp == "VEVENT" and current is not None:
-                ev = build_event(current, tz_fallbacks)
-                if ev:
-                    events.append(ev)
+                raw_events.append(current)
                 current = None
             if comp == "VTIMEZONE":
                 current_tzid = None
@@ -223,21 +272,41 @@ def parse_calendar(text):
             continue
         if current is not None and "VEVENT" in stack and "VALARM" not in stack:
             current.append((name, params, value))
-    return events
+
+    events = []
+    cancelled = 0
+    skipped = 0
+    unresolved = set()
+    for props in raw_events:
+        ev = build_event(props, tz_fallbacks, unresolved)
+        if ev is None:
+            skipped += 1
+            continue
+        if ev["status"] == "CANCELLED":
+            cancelled += 1
+            continue
+        events.append(ev)
+    return events, {
+        "source_events": total_vevents,
+        "parsed_events": len(events),
+        "skipped_events": skipped,
+        "cancelled_events": cancelled,
+        "unresolved_timezones": sorted(unresolved),
+    }
 
 
-def build_event(props, tz_fallbacks):
+def build_event(props, tz_fallbacks, unresolved=None):
     fields = {}
     for name, params, value in props:
         fields.setdefault(name, (params, value))
     if "DTSTART" not in fields:
         return None
-    start, all_day = parse_dt(fields["DTSTART"][1], fields["DTSTART"][0], tz_fallbacks)
+    start, all_day = parse_dt(fields["DTSTART"][1], fields["DTSTART"][0], tz_fallbacks, unresolved)
     if start is None:
         return None
     end = None
     if "DTEND" in fields:
-        end, _ = parse_dt(fields["DTEND"][1], fields["DTEND"][0], tz_fallbacks)
+        end, _ = parse_dt(fields["DTEND"][1], fields["DTEND"][0], tz_fallbacks, unresolved)
     if end is None and "DURATION" in fields:
         dur = parse_duration(fields["DURATION"][1])
         if dur is not None:
@@ -249,23 +318,57 @@ def build_event(props, tz_fallbacks):
         return unescape_text(fields.get(key, ({}, ""))[1])
 
     summary = text_of("SUMMARY").strip() or "(без названия)"
-    description = strip_html(text_of("DESCRIPTION"))
+    raw_description = text_of("DESCRIPTION")
+    description = strip_html(raw_description)
     location = text_of("LOCATION").strip()
-    categories = [c.strip() for c in split_unquoted(text_of("CATEGORIES"), ",") if c.strip()]
+    raw_categories = fields.get("CATEGORIES", ({}, ""))[1]
+    categories = [
+        unescape_text(c).strip()
+        for c in split_escaped_commas(raw_categories)
+        if c.strip()
+    ]
     uid = fields.get("UID", ({}, ""))[1].strip()
-    if not uid:
-        uid = hashlib.sha1((summary + start.isoformat()).encode("utf-8")).hexdigest() + "@lucy"
     url = fields.get("URL", ({}, ""))[1].strip()
+    if not uid:
+        seed = "|".join(
+            [summary, start.isoformat(), location, url, ",".join(categories)]
+        )
+        uid = hashlib.sha1(seed.encode("utf-8")).hexdigest()[:16] + "@lucy"
+
+    status = fields.get("STATUS", ({}, ""))[1].strip().upper()
+    rr = fields.get("RRULE", ({}, ""))[1].strip()
+    rdates = parse_dt_list(fields["RDATE"][1], fields["RDATE"][0], tz_fallbacks, unresolved) if "RDATE" in fields else []
+    exdates = parse_dt_list(fields["EXDATE"][1], fields["EXDATE"][0], tz_fallbacks, unresolved) if "EXDATE" in fields else []
+    recurrence_id = None
+    if "RECURRENCE-ID" in fields:
+        rid, _ = parse_dt(fields["RECURRENCE-ID"][1], fields["RECURRENCE-ID"][0], tz_fallbacks, unresolved)
+        recurrence_id = rid
+    dtstamp = None
+    if "DTSTAMP" in fields:
+        dtstamp, _ = parse_dt(fields["DTSTAMP"][1], fields["DTSTAMP"][0], tz_fallbacks, unresolved)
+    last_modified = None
+    if "LAST-MODIFIED" in fields:
+        last_modified, _ = parse_dt(fields["LAST-MODIFIED"][1], fields["LAST-MODIFIED"][0], tz_fallbacks, unresolved)
+    sequence = fields.get("SEQUENCE", ({}, ""))[1].strip()
     return {
         "uid": uid,
         "summary": summary,
         "description": description,
+        "link": find_link(url, location, raw_description),
         "location": location,
         "categories": categories,
         "url": url,
         "start": start,
         "end": end,
         "all_day": all_day,
+        "status": status,
+        "rrule": rr,
+        "rdates": rdates,
+        "exdates": exdates,
+        "recurrence_id": recurrence_id,
+        "dtstamp": dtstamp,
+        "last_modified": last_modified,
+        "sequence": sequence,
     }
 
 
@@ -275,6 +378,10 @@ def classify(summary, categories):
     def has(*words):
         return any(w in text for w in words)
 
+    if "closes" in text or "תאריך הגשה" in text:
+        return "deadline"
+    if "opens" in text or "פתיחת" in text:
+        return "opening"
     if has("quiz", "exam", "тест", "экзамен", "контрольн", "מבחן", "בוחן"):
         return "quiz"
     if has("due", "deadline", "assign", "submission", "дедлайн", "срок", "задолж", "הגשה", "מטלה"):
@@ -293,22 +400,33 @@ def find_link(*texts):
 
 
 def event_json(ev):
+    if ev["all_day"]:
+        start_value = ev["start"].strftime("%Y-%m-%d")
+        end_value = ev["end"].strftime("%Y-%m-%d")
+    else:
+        start_value = iso_z(ev["start"])
+        end_value = iso_z(ev["end"])
     return {
         "uid": ev["uid"],
         "title": ev["summary"],
         "course": ev["categories"][0] if ev["categories"] else "",
         "categories": ev["categories"],
         "type": classify(ev["summary"], ev["categories"]),
-        "start": iso_z(ev["start"]),
-        "end": iso_z(ev["end"]),
+        "start": start_value,
+        "end": end_value,
         "all_day": ev["all_day"],
         "location": ev["location"],
-        "link": find_link(ev["url"], ev["location"], ev["description"]),
+        "link": ev["link"],
         "description": ev["description"][:600],
+        "recurring": bool(ev["rrule"]),
+        "recurrence_id": iso_z(ev["recurrence_id"]) if ev["recurrence_id"] else None,
     }
+
+
 def esc_text(value):
     return (
-        value.replace("\\", "\\\\")
+        str(value)
+        .replace("\\", "\\\\")
         .replace(";", "\\;")
         .replace(",", "\\,")
         .replace("\r\n", "\n")
@@ -331,8 +449,20 @@ def fold_line(line):
     return "\r\n".join(out)
 
 
-def write_calendar(events):
-    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+def fmt_dt(value, all_day=False):
+    if all_day:
+        return value.strftime("%Y%m%d")
+    return value.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+
+def dt_line(name, value, all_day=False):
+    if all_day:
+        return name + ";VALUE=DATE:" + fmt_dt(value, True)
+    return name + ":" + fmt_dt(value)
+
+
+def build_calendar(events):
+    stamp_dt = datetime.now(UTC)
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
@@ -340,20 +470,26 @@ def write_calendar(events):
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
         "X-WR-CALNAME:" + esc_text(CALNAME),
+        "X-WR-CALDESC:" + esc_text(CALDESC),
+        "REFRESH-INTERVAL;VALUE=DURATION:PT%dH" % REFRESH_HOURS,
+        "X-PUBLISHED-TTL:PT%dH" % REFRESH_HOURS,
     ]
-    for ev in sorted(events, key=lambda e: e["start"]):
+    for ev in sorted(events, key=lambda e: (e["start"], e["summary"])):
         lines.append("BEGIN:VEVENT")
         lines.append("UID:" + esc_text(ev["uid"]))
-        lines.append("DTSTAMP:" + stamp)
+        lines.append("DTSTAMP:" + fmt_dt(ev["dtstamp"] or stamp_dt))
         if ev["all_day"]:
             end = ev["end"]
             if end <= ev["start"]:
                 end = ev["start"] + timedelta(days=1)
-            lines.append("DTSTART;VALUE=DATE:" + ev["start"].strftime("%Y%m%d"))
-            lines.append("DTEND;VALUE=DATE:" + end.strftime("%Y%m%d"))
+            lines.append(dt_line("DTSTART", ev["start"], True))
+            lines.append(dt_line("DTEND", end, True))
         else:
-            lines.append("DTSTART:" + ev["start"].strftime("%Y%m%dT%H%M%SZ"))
-            lines.append("DTEND:" + ev["end"].strftime("%Y%m%dT%H%M%SZ"))
+            lines.append(dt_line("DTSTART", ev["start"]))
+            # RFC 5545: DTEND обязан быть позже DTSTART. Для мгновенного
+            # события DTEND не пишем — такой VEVENT уже корректен.
+            if ev["end"] > ev["start"]:
+                lines.append(dt_line("DTEND", ev["end"]))
         lines.append("SUMMARY:" + esc_text(ev["summary"]))
         if ev["description"]:
             lines.append("DESCRIPTION:" + esc_text(ev["description"]))
@@ -363,11 +499,54 @@ def write_calendar(events):
             lines.append("CATEGORIES:" + ",".join(esc_text(c) for c in ev["categories"]))
         if ev["url"]:
             lines.append("URL:" + ev["url"])
+        if ev["sequence"]:
+            lines.append("SEQUENCE:" + ev["sequence"])
+        if ev["status"]:
+            lines.append("STATUS:" + ev["status"])
+        if ev["last_modified"]:
+            lines.append(dt_line("LAST-MODIFIED", ev["last_modified"]))
+        if ev["rrule"]:
+            lines.append("RRULE:" + ev["rrule"])
+        if ev["rdates"]:
+            lines.append(
+                ("RDATE;VALUE=DATE:" if ev["all_day"] else "RDATE:")
+                + ",".join(fmt_dt(d, ev["all_day"]) for d, _ in ev["rdates"])
+            )
+        if ev["exdates"]:
+            lines.append(
+                "EXDATE" + (";VALUE=DATE" if ev["all_day"] else "")
+                + ":"
+                + ",".join(fmt_dt(d, ev["all_day"]) for d, _ in ev["exdates"])
+            )
+        if ev["recurrence_id"]:
+            lines.append(dt_line("RECURRENCE-ID", ev["recurrence_id"], ev["all_day"]))
         lines.append("END:VEVENT")
     lines.append("END:VCALENDAR")
-    data = "\r\n".join(fold_line(l) for l in lines) + "\r\n"
+    return "\r\n".join(fold_line(line) for line in lines) + "\r\n"
+
+
+def write_calendar(events):
+    """Записать календарь. Возвращает True, если файл реально изменился."""
+    data = build_calendar(events)
+    previous = ""
+    try:
+        with open(CALENDAR_FILE, encoding="utf-8", newline="") as f:
+            previous = f.read()
+    except OSError:
+        previous = ""
+    # DTSTAMP каждого события меняется от запуска к запуску. Сравниваем
+    # содержимое без него, чтобы подписчики не перекачивали тот же календарь.
+    def canonical(value):
+        return "\n".join(
+            line for line in value.replace("\r\n", "\n").split("\n")
+            if not line.startswith("DTSTAMP:")
+        )
+
+    if previous and canonical(previous) == canonical(data):
+        return False
     with open(CALENDAR_FILE, "w", encoding="utf-8", newline="") as f:
         f.write(data)
+    return True
 
 
 def ensure_calendar_exists():
@@ -385,18 +564,89 @@ def load_previous_summary():
         return {}
 
 
-def filter_upcoming_json(events, now):
-    """Отсеять прошедшие события из ранее сохранённого summary (ISO-строки)."""
-    now_s = iso_z(now)
-    horizon_s = iso_z(now + timedelta(days=WINDOW_DAYS))
-    out = []
-    for e in events:
+def json_event_span(event):
+    """Границы события из summary.json -> (start, end) в UTC."""
+    def parse(raw, is_end):
+        if not raw:
+            return None
+        if len(raw) == 10:
+            day = datetime.strptime(raw, "%Y-%m-%d").replace(tzinfo=UTC)
+            return day + timedelta(days=1) if is_end else day
         try:
-            if e.get("end", e.get("start", "")) >= now_s and e.get("start", "") <= horizon_s:
-                out.append(e)
+            return datetime.strptime(raw, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+        except ValueError:
+            return None
+
+    return parse(event.get("start"), False), parse(event.get("end"), True)
+
+
+def filter_upcoming_json(events, now):
+    """Отсеять прошедшие события из ранее сохранённого summary."""
+    horizon = now + timedelta(days=WINDOW_DAYS)
+    out = []
+    for event in events:
+        start, end = json_event_span(event)
+        if start is None:
+            continue
+        end = end or start
+        if end >= now and start <= horizon:
+            out.append(event)
+    return sorted(out, key=lambda e: e.get("start", ""))
+
+
+def occurrences(events, now, horizon):
+    """Развернуть повторяющиеся события в пределах окна для сводки."""
+    overrides = {}
+    for ev in events:
+        if ev["recurrence_id"]:
+            overrides.setdefault(ev["uid"], set()).add(ev["recurrence_id"])
+
+    out = []
+    for ev in events:
+        if ev["recurrence_id"]:
+            # Изменённый экземпляр серии — самостоятельное событие.
+            if ev["end"] >= now and ev["start"] <= horizon:
+                out.append(ev)
+            continue
+        if not ev["rrule"] or rrulestr is None:
+            if ev["end"] >= now and ev["start"] <= horizon:
+                out.append(ev)
+            continue
+
+        duration = ev["end"] - ev["start"]
+        try:
+            rule = rrulestr(ev["rrule"], dtstart=ev["start"])
+        except ValueError:
+            try:
+                rule = rrulestr(ev["rrule"], dtstart=ev["start"].replace(tzinfo=None))
+            except Exception:
+                if ev["end"] >= now and ev["start"] <= horizon:
+                    out.append(ev)
+                continue
         except Exception:
             continue
-    return sorted(out, key=lambda e: e.get("start", ""))
+
+        excluded = {dt.astimezone(UTC) for dt, _ in ev["exdates"]}
+        excluded |= overrides.get(ev["uid"], set())
+        starts = []
+        try:
+            starts.extend(rule.between(now - duration - timedelta(seconds=1), horizon, inc=True))
+            starts.extend(dt for dt, _ in ev["rdates"] if now - duration <= dt <= horizon)
+        except Exception:
+            pass
+        starts = sorted({s.astimezone(UTC) if s.tzinfo else s.replace(tzinfo=UTC) for s in starts})
+        for start in starts[:MAX_OCCURRENCES]:
+            if start in excluded:
+                continue
+            end = start + duration
+            if end < now or start > horizon:
+                continue
+            occurrence = dict(ev)
+            occurrence["start"] = start
+            occurrence["end"] = end
+            occurrence["uid"] = ev["uid"] + "#" + start.strftime("%Y%m%dT%H%M%SZ")
+            out.append(occurrence)
+    return sorted(out, key=lambda e: (e["start"], e["summary"]))
 
 
 def write_summary(result):
@@ -420,13 +670,14 @@ def main():
         "event_count": prev.get("event_count", 0),
         "upcoming_count": len(prev_events),
         "window_days": WINDOW_DAYS,
+        "refresh_interval_hours": REFRESH_HOURS,
         "events": prev_events,
     }
 
     if not url:
         result["message"] = (
-            "MOODLE_ICS_URL не задана. Укажите ссылку экспорта Moodle в настройках "
-            "страницы или в переменных репозитория (Settings → Secrets and variables → Actions)."
+            "Ссылка Moodle не задана. Добавьте секрет MOODLE_ICS_URL в "
+            "Settings -> Secrets and variables -> Actions -> Secrets."
         )
         ensure_calendar_exists()
         write_summary(result)
@@ -435,31 +686,52 @@ def main():
 
     try:
         text = fetch_ics(url)
-        if "BEGIN:VCALENDAR" not in text:
+        unfolded = unfold(text)
+        if not re.search(r"(?im)^BEGIN:VCALENDAR\s*$", unfolded):
             raise ValueError("ответ не похож на iCal-файл (нет BEGIN:VCALENDAR) — проверьте ссылку экспорта")
-        events = parse_calendar(text)
-        write_calendar(events)
-        horizon = now + timedelta(days=WINDOW_DAYS)
-        upcoming = sorted(
-            (e for e in events if e["end"] >= now and e["start"] <= horizon),
-            key=lambda e: e["start"],
+        events, stats = parse_calendar(text)
+        if stats["source_events"] and not stats["parsed_events"] and not stats["cancelled_events"]:
+            raise ValueError(
+                "в ответе %d событий, но ни одно не удалось разобрать — "
+                "календарь оставлен без изменений" % stats["source_events"]
+            )
+        changed = write_calendar(events)
+        upcoming = occurrences(events, now, now + timedelta(days=WINDOW_DAYS))
+        warnings = []
+        if stats["skipped_events"]:
+            warnings.append("пропущено событий без корректной даты: %d" % stats["skipped_events"])
+        if stats["cancelled_events"]:
+            warnings.append("отменённых событий: %d" % stats["cancelled_events"])
+        if stats["unresolved_timezones"]:
+            warnings.append(
+                "не найдены часовые пояса: %s (время считано как UTC)"
+                % ", ".join(stats["unresolved_timezones"][:5])
+            )
+        message = "Синхронизировано: %d событий, %d в ближайшие %d дней." % (
+            len(events), len(upcoming), WINDOW_DAYS
         )
+        if warnings:
+            message += " " + "; ".join(warnings) + "."
         result.update(
             status="ok",
-            message="Синхронизировано: %d событий, %d в ближайшие %d дней."
-            % (len(events), len(upcoming), WINDOW_DAYS),
+            message=message,
             updated_at=checked_at,
             source_host=urllib.parse.urlsplit(url).hostname or "",
             event_count=len(events),
             upcoming_count=len(upcoming),
+            calendar_changed=changed,
             events=[event_json(e) for e in upcoming],
         )
-        print("[lucy] ok: " + result["message"])
+        print("[lucy] ok: " + message)
     except Exception as exc:
+        # При сбое не трогаем ранее опубликованный calendar.ics: лучше
+        # показывать slightly устаревшие данные, чем пустую подписку.
         result["status"] = "error"
         result["message"] = "Не удалось синхронизировать календарь: %s" % exc
         ensure_calendar_exists()
+        write_summary(result)
         print("[lucy] error: " + result["message"])
+        return 1
 
     write_summary(result)
     return 0
@@ -467,5 +739,3 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
-
-
