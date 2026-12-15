@@ -1,62 +1,28 @@
 {
-  "status": "error",
-  "message": "Не удалось синхронизировать календарь: <urlopen error timed out>",
-  "checked_at": "2026-12-14T07:45:16Z",
-  "updated_at": "2026-12-13T12:54:04Z",
+  "status": "ok",
+  "message": "Синхронизировано: 24 событий, 9 в ближайшие 14 дней.",
+  "checked_at": "2026-12-15T09:59:16Z",
+  "updated_at": "2026-12-15T09:59:16Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 18,
-  "upcoming_count": 8,
+  "event_count": 24,
+  "upcoming_count": 9,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
     {
-      "uid": "21784@moodle.huji.ac.il/2026-27",
-      "title": "פתיחת מעבדה 7 - שני opens",
+      "uid": "21718@moodle.huji.ac.il/2026-27",
+      "title": "תרגיל מסכם opens",
       "course": "72128-מבוא לביולוגיה של האורגניזם",
       "categories": [
         "72128-מבוא לביולוגיה של האורגניזם"
       ],
       "type": "opening",
-      "start": "2026-12-14T10:00:00Z",
-      "end": "2026-12-14T10:00:00Z",
+      "start": "2026-12-16T08:00:00Z",
+      "end": "2026-12-16T08:00:00Z",
       "all_day": false,
       "location": "",
       "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
-    {
-      "uid": "21785@moodle.huji.ac.il/2026-27",
-      "title": "פתיחת מעבדה 7 - שני closes",
-      "course": "72128-מבוא לביולוגיה של האורגניזם",
-      "categories": [
-        "72128-מבוא לביולוגיה של האורגניזם"
-      ],
-      "type": "deadline",
-      "start": "2026-12-14T10:10:00Z",
-      "end": "2026-12-14T10:10:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
-    {
-      "uid": "21773@moodle.huji.ac.il/2026-27",
-      "title": "מעבדה ממוחשבת רכיכות closes",
-      "course": "72128-מבוא לביולוגיה של האורגניזם",
-      "categories": [
-        "72128-מבוא לביולוגיה של האורגניזם"
-      ],
-      "type": "deadline",
-      "start": "2026-12-15T12:00:00Z",
-      "end": "2026-12-15T12:00:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
+      "description": "מלאו את הטבלה.\nמומלץ למלא את הטבלה לאחר כל מעבדה.",
       "recurring": false,
       "recurrence_id": null
     },
@@ -144,6 +110,58 @@
       "description": "",
       "recurring": false,
       "recurrence_id": null
+    },
+    {
+      "uid": "100206@moodle.huji.ac.il/2026-27",
+      "title": "תאריך הגשה דוח מעבדה - 7 תולעים טבעתיות - 72128-07-מעבדה-72128 - -Introduction to Biology and Evolution of Organisms",
+      "course": "72128-מבוא לביולוגיה של האורגניזם",
+      "categories": [
+        "72128-מבוא לביולוגיה של האורגניזם"
+      ],
+      "type": "deadline",
+      "start": "2026-12-21T11:00:00Z",
+      "end": "2026-12-21T11:00:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "32347@moodle.huji.ac.il/2026-27",
+      "title": "תאריך הגשה תרגיל 9 - חישובי pH (תשפ״ו)",
+      "course": "69174-כימיה כללית לתלמידי ביולוגיה",
+      "categories": [
+        "69174-כימיה כללית לתלמידי ביולוגיה"
+      ],
+      "type": "deadline",
+      "start": "2026-12-24T21:59:00Z",
+      "end": "2026-12-24T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "22004@moodle.huji.ac.il/2026-27",
+      "title": "תאריך הגשה תרגיל 8 - אנזימים ומטבוליזם",
+      "course": "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה",
+      "categories": [
+        "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה"
+      ],
+      "type": "deadline",
+      "start": "2026-12-27T21:59:00Z",
+      "end": "2026-12-27T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "שימו לב! \nלתרגיל זה 2 ניסיונות מענה, ושאלות עשויות להשתנות בין ניסיונות מענה שונים.",
+      "recurring": false,
+      "recurrence_id": null
     }
-  ]
+  ],
+  "calendar_changed": true
 }
