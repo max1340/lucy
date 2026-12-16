@@ -40,22 +40,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.cron_schedule != ''
         env:
           INPUT_CRON: ${{ inputs.cron_schedule }}
-        run: |
-          python - <<'PYEOF'
-          import os, re, sys
-          cron = os.environ.get("INPUT_CRON", "").strip()
-          if not re.fullmatch(r"[0-9A-Za-z*/,\-]+( [0-9A-Za-z*/,\-]+){4}", cron):
-              print("::warning::Некорректное cron-выражение: %r — расписание не изменено" % cron)
-              sys.exit(0)
-          path = ".github/workflows/sync.yml"
-          src = open(path, encoding="utf-8").read()
-          out, n = re.subn(r"(- cron: ')[^']*(')", lambda m: m.group(1) + cron + m.group(2), src, count=1)
-          if n:
-              open(path, "w", encoding="utf-8", newline="\n").write(out)
-              print("Cron-расписание обновлено:", cron)
-          else:
-              print("::warning::В workflow не найден блок schedule cron")
-          PYEOF
+        run: python sync.py --update-cron "$INPUT_CRON"
 
       - name: Run sync
         id: sync

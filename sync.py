@@ -16,15 +16,17 @@ Lucy — синхронизация календаря Moodle (.ics) для GitH
 (разворачивание RRULE для сводки). На Linux база часовых поясов системная.
 """
 
+from dataclasses import dataclass, field, replace
 import hashlib
 import html
 import json
 import os
 import re
 import sys
+import tempfile
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 try:
     from zoneinfo import ZoneInfo
@@ -41,10 +43,19 @@ REFRESH_HOURS = 6
 MAX_OCCURRENCES = 500
 CALENDAR_FILE = "calendar.ics"
 SUMMARY_FILE = "summary.json"
+WORKFLOW_FILE = ".github/workflows/sync.yml"
 CALNAME = "Moodle (Lucy)"
 CALDESC = "Занятия, дедлайны и объявления из Moodle"
 PRODID = "-//Lucy//Moodle Calendar Sync//RU"
 UTC = timezone.utc
+
+CRON_RANGES = ((0, 59), (0, 23), (1, 31), (1, 12), (0, 7))
+CRON_MONTHS = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+    "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+}
+CRON_DAYS = {"sun": 0, "mon": 1, "tue": 2, "wed": 3, "thu": 4, "fri": 5, "sat": 6}
+CRON_NAMES: tuple[dict[str, int] | None, ...] = (None, None, None, CRON_MONTHS, CRON_DAYS)
 
 # Консоль Windows может быть в cp1251; не падаем на кириллице и стрелках.
 for stream in (sys.stdout, sys.stderr):
@@ -53,26 +64,75 @@ for stream in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
-EMPTY_CALENDAR = (
-    "BEGIN:VCALENDAR\r\n"
-    "VERSION:2.0\r\n"
-    "PRODID:" + PRODID + "\r\n"
-    "CALSCALE:GREGORIAN\r\n"
-    "METHOD:PUBLISH\r\n"
-    "X-WR-CALNAME:" + CALNAME + "\r\n"
-    "X-WR-CALDESC:" + CALDESC + "\r\n"
-    "REFRESH-INTERVAL;VALUE=DURATION:PT" + str(REFRESH_HOURS) + "H\r\n"
-    "X-PUBLISHED-TTL:PT" + str(REFRESH_HOURS) + "H\r\n"
-    "END:VCALENDAR\r\n"
-)
+
+@dataclass
+class CalendarEvent:
+    uid: str
+    summary: str
+    description: str
+    link: str
+    location: str
+    categories: list[str]
+    url: str
+    start: datetime
+    end: datetime
+    all_day: bool
+    status: str = ""
+    rrule: str = ""
+    rdates: list[tuple[datetime, bool]] = field(default_factory=list)
+    exdates: list[tuple[datetime, bool]] = field(default_factory=list)
+    recurrence_id: datetime | None = None
+    dtstamp: datetime | None = None
+    last_modified: datetime | None = None
+    sequence: str = ""
 
 
-def iso_z(dt):
+@dataclass
+class ParseStats:
+    source_events: int = 0
+    parsed_events: int = 0
+    skipped_events: int = 0
+    cancelled_events: int = 0
+    unresolved_timezones: list[str] = field(default_factory=list)
+
+
+def iso_z(dt: datetime) -> str:
     """datetime -> строка ISO 8601 в UTC, например 2026-12-13T09:00:00Z."""
     return dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def fetch_ics(url):
+def sanitize_error(exc: Exception | str, secret_url: str = "") -> str:
+    """Удаляет секретный URL и query-токены из текста ошибки перед публикацией."""
+    text = str(exc)
+    if secret_url:
+        host = urllib.parse.urlsplit(secret_url).hostname or "<secret-host>"
+        text = text.replace(secret_url, f"https://{host}/***")
+    text = re.sub(
+        r"([?&](?:authtoken|token|key|secret|password|auth)=)[^&\s'\"]+",
+        r"\1***",
+        text,
+        flags=re.IGNORECASE,
+    )
+    return text
+
+
+def _atomic_write(path: str, content: str, newline: str = "\n") -> None:
+    """Атомарная запись файла через временный файл в той же директории."""
+    directory = os.path.dirname(os.path.abspath(path)) or "."
+    fd, tmp_path = tempfile.mkstemp(prefix=".lucy_", suffix=".tmp", dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline=newline) as f:
+            f.write(content)
+        os.replace(tmp_path, path)
+    except Exception:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+
+
+def fetch_ics(url: str) -> str:
     scheme = urllib.parse.urlsplit(url).scheme.lower()
     if scheme not in ("http", "https"):
         raise ValueError("поддерживаются только ссылки http(s)://")
@@ -84,15 +144,17 @@ def fetch_ics(url):
     return raw.decode("utf-8-sig", errors="replace")
 
 
-def unfold(text):
+def unfold(text: str) -> str:
     """iCal: нормализуем переводы строк и склеиваем перенесённые строки."""
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     return re.sub(r"\n[ \t]", "", text)
 
 
-def split_unquoted(s, sep):
+def split_unquoted(s: str, sep: str) -> list[str]:
     """Разбить строку по разделителю, игнорируя разделители в кавычках."""
-    parts, buf, quoted = [], [], False
+    parts: list[str] = []
+    buf: list[str] = []
+    quoted = False
     for ch in s:
         if ch == '"':
             quoted = not quoted
@@ -106,9 +168,11 @@ def split_unquoted(s, sep):
     return parts
 
 
-def split_escaped_commas(s):
+def split_escaped_commas(s: str) -> list[str]:
     """CATEGORIES: запятая с обратным слэшем — часть значения, а не разделитель."""
-    parts, buf, i = [], [], 0
+    parts: list[str] = []
+    buf: list[str] = []
+    i = 0
     while i < len(s):
         ch = s[i]
         if ch == "\\" and i + 1 < len(s):
@@ -126,7 +190,7 @@ def split_escaped_commas(s):
     return parts
 
 
-def parse_property(line):
+def parse_property(line: str) -> tuple[str, dict[str, str], str] | None:
     """'NAME;PARAM=V:value' -> (NAME, {PARAM: V}, value) или None."""
     parts = split_unquoted(line, ":")
     if len(parts) < 2:
@@ -135,7 +199,7 @@ def parse_property(line):
     value = ":".join(parts[1:])
     head_parts = split_unquoted(head, ";")
     name = head_parts[0].strip().upper()
-    params = {}
+    params: dict[str, str] = {}
     for p in head_parts[1:]:
         k, _, v = p.partition("=")
         if k:
@@ -143,7 +207,7 @@ def parse_property(line):
     return name, params, value
 
 
-def unescape_text(value):
+def unescape_text(value: str) -> str:
     """Обратные экранирования iCal: \\n, \\,, \\;, \\\\."""
     return re.sub(
         r"\\([nN,;\\])",
@@ -152,7 +216,7 @@ def unescape_text(value):
     )
 
 
-def strip_html(text):
+def strip_html(text: str) -> str:
     """Moodle кладёт HTML в DESCRIPTION — оставляем только текст."""
     text = re.sub(r"(?i)<br\s*/?>", "\n", text)
     text = re.sub(r"(?i)</(p|div|li|tr|h[1-6])>", "\n", text)
@@ -163,7 +227,7 @@ def strip_html(text):
     return text.strip()
 
 
-def parse_duration(value):
+def parse_duration(value: str) -> timedelta | None:
     m = re.fullmatch(
         r"([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?",
         value.strip(),
@@ -175,15 +239,22 @@ def parse_duration(value):
     return sign * timedelta(weeks=weeks, days=days, hours=hours, minutes=minutes, seconds=seconds)
 
 
-def parse_utc_offset(value):
+def parse_utc_offset(value: str) -> timezone | None:
     m = re.fullmatch(r"([+-])(\d{2})(\d{2})(\d{2})?", value.strip())
     if not m:
         return None
     sign = 1 if m.group(1) == "+" else -1
-    return timezone(sign * timedelta(hours=int(m.group(2)), minutes=int(m.group(3)), seconds=int(m.group(4) or 0)))
+    return timezone(
+        sign * timedelta(hours=int(m.group(2)), minutes=int(m.group(3)), seconds=int(m.group(4) or 0))
+    )
 
 
-def parse_dt(value, params, tz_fallbacks, unresolved=None):
+def parse_dt(
+    value: str,
+    params: dict[str, str],
+    tz_fallbacks: dict[str, timezone],
+    unresolved: set[str] | None = None,
+) -> tuple[datetime | None, bool]:
     """DTSTART/DTEND -> (aware datetime в UTC, all_day) или (None, False)."""
     value = value.strip()
     if params.get("VALUE") == "DATE" or re.fullmatch(r"\d{8}", value):
@@ -219,8 +290,13 @@ def parse_dt(value, params, tz_fallbacks, unresolved=None):
     return dt.astimezone(UTC), False
 
 
-def parse_dt_list(value, params, tz_fallbacks, unresolved=None):
-    out = []
+def parse_dt_list(
+    value: str,
+    params: dict[str, str],
+    tz_fallbacks: dict[str, timezone],
+    unresolved: set[str] | None = None,
+) -> list[tuple[datetime, bool]]:
+    out: list[tuple[datetime, bool]] = []
     for part in split_unquoted(value, ","):
         dt, all_day = parse_dt(part, params, tz_fallbacks, unresolved)
         if dt is not None:
@@ -228,15 +304,17 @@ def parse_dt_list(value, params, tz_fallbacks, unresolved=None):
     return out
 
 
-def parse_calendar(text):
+def parse_calendar(text: str, *, unfolded: bool = False) -> tuple[list[CalendarEvent], ParseStats]:
     """Разбор VCALENDAR -> (события, статистика). Порядок VTIMEZONE не важен."""
-    raw_events = []
-    tz_fallbacks = {}
-    stack = []
-    current = None
-    current_tzid = None
+    raw_events: list[list[tuple[str, dict[str, str], str]]] = []
+    tz_fallbacks: dict[str, timezone] = {}
+    stack: list[str] = []
+    current: list[tuple[str, dict[str, str], str]] | None = None
+    current_tzid: str | None = None
     total_vevents = 0
-    for line in unfold(text).split("\n"):
+
+    body = text if unfolded else unfold(text)
+    for line in body.split("\n"):
         if not line.strip():
             continue
         prop = parse_property(line)
@@ -273,109 +351,124 @@ def parse_calendar(text):
         if current is not None and "VEVENT" in stack and "VALARM" not in stack:
             current.append((name, params, value))
 
-    events = []
+    events: list[CalendarEvent] = []
     cancelled = 0
     skipped = 0
-    unresolved = set()
+    unresolved: set[str] = set()
     for props in raw_events:
         ev = build_event(props, tz_fallbacks, unresolved)
         if ev is None:
             skipped += 1
             continue
-        if ev["status"] == "CANCELLED":
+        if ev.status == "CANCELLED":
             cancelled += 1
             continue
         events.append(ev)
-    return events, {
-        "source_events": total_vevents,
-        "parsed_events": len(events),
-        "skipped_events": skipped,
-        "cancelled_events": cancelled,
-        "unresolved_timezones": sorted(unresolved),
-    }
+
+    stats = ParseStats(
+        source_events=total_vevents,
+        parsed_events=len(events),
+        skipped_events=skipped,
+        cancelled_events=cancelled,
+        unresolved_timezones=sorted(unresolved),
+    )
+    return events, stats
 
 
-def build_event(props, tz_fallbacks, unresolved=None):
-    fields = {}
+def build_event(
+    props: list[tuple[str, dict[str, str], str]],
+    tz_fallbacks: dict[str, timezone],
+    unresolved: set[str] | None = None,
+) -> CalendarEvent | None:
+    fields_list: dict[str, list[tuple[dict[str, str], str]]] = {}
     for name, params, value in props:
-        fields.setdefault(name, (params, value))
-    if "DTSTART" not in fields:
+        fields_list.setdefault(name, []).append((params, value))
+
+    if "DTSTART" not in fields_list:
         return None
-    start, all_day = parse_dt(fields["DTSTART"][1], fields["DTSTART"][0], tz_fallbacks, unresolved)
+
+    start_params, start_val = fields_list["DTSTART"][0]
+    start, all_day = parse_dt(start_val, start_params, tz_fallbacks, unresolved)
     if start is None:
         return None
-    end = None
-    if "DTEND" in fields:
-        end, _ = parse_dt(fields["DTEND"][1], fields["DTEND"][0], tz_fallbacks, unresolved)
-    if end is None and "DURATION" in fields:
-        dur = parse_duration(fields["DURATION"][1])
+
+    end: datetime | None = None
+    if "DTEND" in fields_list:
+        end_params, end_val = fields_list["DTEND"][0]
+        end, _ = parse_dt(end_val, end_params, tz_fallbacks, unresolved)
+    if end is None and "DURATION" in fields_list:
+        dur = parse_duration(fields_list["DURATION"][0][1])
         if dur is not None:
             end = start + dur
     if end is None or end < start:
         end = start + timedelta(days=1) if all_day else start
 
-    def text_of(key):
-        return unescape_text(fields.get(key, ({}, ""))[1])
+    def first_val(key: str) -> tuple[dict[str, str], str]:
+        entries = fields_list.get(key)
+        return entries[0] if entries else ({}, "")
+
+    def text_of(key: str) -> str:
+        return unescape_text(first_val(key)[1])
+
+    def parse_optional_dt(key: str) -> datetime | None:
+        if key not in fields_list:
+            return None
+        params, val = fields_list[key][0]
+        dt, _ = parse_dt(val, params, tz_fallbacks, unresolved)
+        return dt
 
     summary = text_of("SUMMARY").strip() or "(без названия)"
     raw_description = text_of("DESCRIPTION")
     description = strip_html(raw_description)
     location = text_of("LOCATION").strip()
-    raw_categories = fields.get("CATEGORIES", ({}, ""))[1]
-    categories = [
-        unescape_text(c).strip()
-        for c in split_escaped_commas(raw_categories)
-        if c.strip()
-    ]
-    uid = fields.get("UID", ({}, ""))[1].strip()
-    url = fields.get("URL", ({}, ""))[1].strip()
+
+    categories: list[str] = []
+    for _, raw_cat in fields_list.get("CATEGORIES", []):
+        for item in split_escaped_commas(raw_cat):
+            cleaned = unescape_text(item).strip()
+            if cleaned and cleaned not in categories:
+                categories.append(cleaned)
+
+    uid = first_val("UID")[1].strip()
+    url = first_val("URL")[1].strip()
     if not uid:
-        seed = "|".join(
-            [summary, start.isoformat(), location, url, ",".join(categories)]
-        )
-        uid = hashlib.sha1(seed.encode("utf-8")).hexdigest()[:16] + "@lucy"
+        seed = "|".join([summary, start.isoformat(), location, url, ",".join(categories)])
+        uid = f"{hashlib.sha1(seed.encode('utf-8')).hexdigest()[:16]}@lucy"
 
-    status = fields.get("STATUS", ({}, ""))[1].strip().upper()
-    rr = fields.get("RRULE", ({}, ""))[1].strip()
-    rdates = parse_dt_list(fields["RDATE"][1], fields["RDATE"][0], tz_fallbacks, unresolved) if "RDATE" in fields else []
-    exdates = parse_dt_list(fields["EXDATE"][1], fields["EXDATE"][0], tz_fallbacks, unresolved) if "EXDATE" in fields else []
-    recurrence_id = None
-    if "RECURRENCE-ID" in fields:
-        rid, _ = parse_dt(fields["RECURRENCE-ID"][1], fields["RECURRENCE-ID"][0], tz_fallbacks, unresolved)
-        recurrence_id = rid
-    dtstamp = None
-    if "DTSTAMP" in fields:
-        dtstamp, _ = parse_dt(fields["DTSTAMP"][1], fields["DTSTAMP"][0], tz_fallbacks, unresolved)
-    last_modified = None
-    if "LAST-MODIFIED" in fields:
-        last_modified, _ = parse_dt(fields["LAST-MODIFIED"][1], fields["LAST-MODIFIED"][0], tz_fallbacks, unresolved)
-    sequence = fields.get("SEQUENCE", ({}, ""))[1].strip()
-    return {
-        "uid": uid,
-        "summary": summary,
-        "description": description,
-        "link": find_link(url, location, raw_description),
-        "location": location,
-        "categories": categories,
-        "url": url,
-        "start": start,
-        "end": end,
-        "all_day": all_day,
-        "status": status,
-        "rrule": rr,
-        "rdates": rdates,
-        "exdates": exdates,
-        "recurrence_id": recurrence_id,
-        "dtstamp": dtstamp,
-        "last_modified": last_modified,
-        "sequence": sequence,
-    }
+    rdates: list[tuple[datetime, bool]] = []
+    for params, val in fields_list.get("RDATE", []):
+        rdates.extend(parse_dt_list(val, params, tz_fallbacks, unresolved))
+
+    exdates: list[tuple[datetime, bool]] = []
+    for params, val in fields_list.get("EXDATE", []):
+        exdates.extend(parse_dt_list(val, params, tz_fallbacks, unresolved))
+
+    return CalendarEvent(
+        uid=uid,
+        summary=summary,
+        description=description,
+        link=find_link(url, location, raw_description),
+        location=location,
+        categories=categories,
+        url=url,
+        start=start,
+        end=end,
+        all_day=all_day,
+        status=first_val("STATUS")[1].strip().upper(),
+        rrule=first_val("RRULE")[1].strip(),
+        rdates=rdates,
+        exdates=exdates,
+        recurrence_id=parse_optional_dt("RECURRENCE-ID"),
+        dtstamp=parse_optional_dt("DTSTAMP"),
+        last_modified=parse_optional_dt("LAST-MODIFIED"),
+        sequence=first_val("SEQUENCE")[1].strip(),
+    )
 
 
-def classify(summary, categories):
-    text = (summary + " " + " ".join(categories)).lower()
+def classify(summary: str, categories: list[str]) -> str:
+    text = f"{summary} {' '.join(categories)}".lower()
 
-    def has(*words):
+    def has(*words: str) -> bool:
         return any(w in text for w in words)
 
     if "closes" in text or "תאריך הגשה" in text:
@@ -391,7 +484,7 @@ def classify(summary, categories):
     return "event"
 
 
-def find_link(*texts):
+def find_link(*texts: str) -> str:
     for t in texts:
         m = re.search(r"https?://[^\s<>\"']+", t or "")
         if m:
@@ -399,31 +492,31 @@ def find_link(*texts):
     return ""
 
 
-def event_json(ev):
-    if ev["all_day"]:
-        start_value = ev["start"].strftime("%Y-%m-%d")
-        end_value = ev["end"].strftime("%Y-%m-%d")
+def event_json(ev: CalendarEvent) -> dict[str, object]:
+    if ev.all_day:
+        start_value = ev.start.strftime("%Y-%m-%d")
+        end_value = ev.end.strftime("%Y-%m-%d")
     else:
-        start_value = iso_z(ev["start"])
-        end_value = iso_z(ev["end"])
+        start_value = iso_z(ev.start)
+        end_value = iso_z(ev.end)
     return {
-        "uid": ev["uid"],
-        "title": ev["summary"],
-        "course": ev["categories"][0] if ev["categories"] else "",
-        "categories": ev["categories"],
-        "type": classify(ev["summary"], ev["categories"]),
+        "uid": ev.uid,
+        "title": ev.summary,
+        "course": ev.categories[0] if ev.categories else "",
+        "categories": ev.categories,
+        "type": classify(ev.summary, ev.categories),
         "start": start_value,
         "end": end_value,
-        "all_day": ev["all_day"],
-        "location": ev["location"],
-        "link": ev["link"],
-        "description": ev["description"][:600],
-        "recurring": bool(ev["rrule"]),
-        "recurrence_id": iso_z(ev["recurrence_id"]) if ev["recurrence_id"] else None,
+        "all_day": ev.all_day,
+        "location": ev.location,
+        "link": ev.link,
+        "description": ev.description[:600],
+        "recurring": bool(ev.rrule),
+        "recurrence_id": iso_z(ev.recurrence_id) if ev.recurrence_id else None,
     }
 
 
-def esc_text(value):
+def esc_text(value: str) -> str:
     return (
         str(value)
         .replace("\\", "\\\\")
@@ -434,14 +527,16 @@ def esc_text(value):
     )
 
 
-def fold_line(line):
+def fold_line(line: str) -> str:
     """Перенос строк iCal: не длиннее 75 октетов, продолжение с пробела."""
-    out, cur, size = [], "", 0
+    out: list[str] = []
+    cur = ""
+    size = 0
     for ch in line:
         b = len(ch.encode("utf-8"))
         if size + b > 75:
             out.append(cur)
-            cur, size = " " + ch, 1 + b
+            cur, size = f" {ch}", 1 + b
         else:
             cur += ch
             size += b
@@ -449,94 +544,90 @@ def fold_line(line):
     return "\r\n".join(out)
 
 
-def fmt_dt(value, all_day=False):
+def fmt_dt(value: datetime, all_day: bool = False) -> str:
     if all_day:
         return value.strftime("%Y%m%d")
     return value.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
-def dt_line(name, value, all_day=False):
+def dt_line(name: str, value: datetime, all_day: bool = False) -> str:
     if all_day:
-        return name + ";VALUE=DATE:" + fmt_dt(value, True)
-    return name + ":" + fmt_dt(value)
+        return f"{name};VALUE=DATE:{fmt_dt(value, True)}"
+    return f"{name}:{fmt_dt(value)}"
 
 
-def build_calendar(events):
+def build_calendar(events: list[CalendarEvent]) -> str:
     stamp_dt = datetime.now(UTC)
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:" + PRODID,
+        f"PRODID:{PRODID}",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
-        "X-WR-CALNAME:" + esc_text(CALNAME),
-        "X-WR-CALDESC:" + esc_text(CALDESC),
-        "REFRESH-INTERVAL;VALUE=DURATION:PT%dH" % REFRESH_HOURS,
-        "X-PUBLISHED-TTL:PT%dH" % REFRESH_HOURS,
+        f"X-WR-CALNAME:{esc_text(CALNAME)}",
+        f"X-WR-CALDESC:{esc_text(CALDESC)}",
+        f"REFRESH-INTERVAL;VALUE=DURATION:PT{REFRESH_HOURS}H",
+        f"X-PUBLISHED-TTL:PT{REFRESH_HOURS}H",
     ]
-    for ev in sorted(events, key=lambda e: (e["start"], e["summary"])):
+    for ev in sorted(events, key=lambda e: (e.start, e.summary)):
         lines.append("BEGIN:VEVENT")
-        lines.append("UID:" + esc_text(ev["uid"]))
-        lines.append("DTSTAMP:" + fmt_dt(ev["dtstamp"] or stamp_dt))
-        if ev["all_day"]:
-            end = ev["end"]
-            if end <= ev["start"]:
-                end = ev["start"] + timedelta(days=1)
-            lines.append(dt_line("DTSTART", ev["start"], True))
+        lines.append(f"UID:{esc_text(ev.uid)}")
+        lines.append(f"DTSTAMP:{fmt_dt(ev.dtstamp or stamp_dt)}")
+        if ev.all_day:
+            end = ev.end if ev.end > ev.start else ev.start + timedelta(days=1)
+            lines.append(dt_line("DTSTART", ev.start, True))
             lines.append(dt_line("DTEND", end, True))
         else:
-            lines.append(dt_line("DTSTART", ev["start"]))
+            lines.append(dt_line("DTSTART", ev.start))
             # RFC 5545: DTEND обязан быть позже DTSTART. Для мгновенного
             # события DTEND не пишем — такой VEVENT уже корректен.
-            if ev["end"] > ev["start"]:
-                lines.append(dt_line("DTEND", ev["end"]))
-        lines.append("SUMMARY:" + esc_text(ev["summary"]))
-        if ev["description"]:
-            lines.append("DESCRIPTION:" + esc_text(ev["description"]))
-        if ev["location"]:
-            lines.append("LOCATION:" + esc_text(ev["location"]))
-        if ev["categories"]:
-            lines.append("CATEGORIES:" + ",".join(esc_text(c) for c in ev["categories"]))
-        if ev["url"]:
-            lines.append("URL:" + ev["url"])
-        if ev["sequence"]:
-            lines.append("SEQUENCE:" + ev["sequence"])
-        if ev["status"]:
-            lines.append("STATUS:" + ev["status"])
-        if ev["last_modified"]:
-            lines.append(dt_line("LAST-MODIFIED", ev["last_modified"]))
-        if ev["rrule"]:
-            lines.append("RRULE:" + ev["rrule"])
-        if ev["rdates"]:
-            lines.append(
-                ("RDATE;VALUE=DATE:" if ev["all_day"] else "RDATE:")
-                + ",".join(fmt_dt(d, ev["all_day"]) for d, _ in ev["rdates"])
-            )
-        if ev["exdates"]:
-            lines.append(
-                "EXDATE" + (";VALUE=DATE" if ev["all_day"] else "")
-                + ":"
-                + ",".join(fmt_dt(d, ev["all_day"]) for d, _ in ev["exdates"])
-            )
-        if ev["recurrence_id"]:
-            lines.append(dt_line("RECURRENCE-ID", ev["recurrence_id"], ev["all_day"]))
+            if ev.end > ev.start:
+                lines.append(dt_line("DTEND", ev.end))
+        lines.append(f"SUMMARY:{esc_text(ev.summary)}")
+        if ev.description:
+            lines.append(f"DESCRIPTION:{esc_text(ev.description)}")
+        if ev.location:
+            lines.append(f"LOCATION:{esc_text(ev.location)}")
+        if ev.categories:
+            lines.append(f"CATEGORIES:{','.join(esc_text(c) for c in ev.categories)}")
+        if ev.url:
+            lines.append(f"URL:{ev.url}")
+        if ev.sequence:
+            lines.append(f"SEQUENCE:{ev.sequence}")
+        if ev.status:
+            lines.append(f"STATUS:{ev.status}")
+        if ev.last_modified:
+            lines.append(dt_line("LAST-MODIFIED", ev.last_modified))
+        if ev.rrule:
+            lines.append(f"RRULE:{ev.rrule}")
+        if ev.rdates:
+            prefix = "RDATE;VALUE=DATE:" if ev.all_day else "RDATE:"
+            lines.append(prefix + ",".join(fmt_dt(d, ev.all_day) for d, _ in ev.rdates))
+        if ev.exdates:
+            prefix = "EXDATE;VALUE=DATE:" if ev.all_day else "EXDATE:"
+            lines.append(prefix + ",".join(fmt_dt(d, ev.all_day) for d, _ in ev.exdates))
+        if ev.recurrence_id:
+            lines.append(dt_line("RECURRENCE-ID", ev.recurrence_id, ev.all_day))
         lines.append("END:VEVENT")
     lines.append("END:VCALENDAR")
     return "\r\n".join(fold_line(line) for line in lines) + "\r\n"
 
 
-def write_calendar(events):
+EMPTY_CALENDAR = build_calendar([])
+
+
+def write_calendar(events: list[CalendarEvent]) -> bool:
     """Записать календарь. Возвращает True, если файл реально изменился."""
     data = build_calendar(events)
-    previous = ""
     try:
         with open(CALENDAR_FILE, encoding="utf-8", newline="") as f:
             previous = f.read()
     except OSError:
         previous = ""
+
     # DTSTAMP каждого события меняется от запуска к запуску. Сравниваем
     # содержимое без него, чтобы подписчики не перекачивали тот же календарь.
-    def canonical(value):
+    def canonical(value: str) -> str:
         return "\n".join(
             line for line in value.replace("\r\n", "\n").split("\n")
             if not line.startswith("DTSTAMP:")
@@ -544,18 +635,16 @@ def write_calendar(events):
 
     if previous and canonical(previous) == canonical(data):
         return False
-    with open(CALENDAR_FILE, "w", encoding="utf-8", newline="") as f:
-        f.write(data)
+    _atomic_write(CALENDAR_FILE, data, newline="")
     return True
 
 
-def ensure_calendar_exists():
+def ensure_calendar_exists() -> None:
     if not os.path.exists(CALENDAR_FILE):
-        with open(CALENDAR_FILE, "w", encoding="utf-8", newline="") as f:
-            f.write(EMPTY_CALENDAR)
+        _atomic_write(CALENDAR_FILE, EMPTY_CALENDAR, newline="")
 
 
-def load_previous_summary():
+def load_previous_summary() -> dict:
     try:
         with open(SUMMARY_FILE, encoding="utf-8") as f:
             data = json.load(f)
@@ -564,15 +653,15 @@ def load_previous_summary():
         return {}
 
 
-def json_event_span(event):
+def json_event_span(event: dict) -> tuple[datetime | None, datetime | None]:
     """Границы события из summary.json -> (start, end) в UTC."""
-    def parse(raw, is_end):
-        if not raw:
+    def parse(raw: str | None, is_end: bool) -> datetime | None:
+        if not raw or not isinstance(raw, str):
             return None
-        if len(raw) == 10:
-            day = datetime.strptime(raw, "%Y-%m-%d").replace(tzinfo=UTC)
-            return day + timedelta(days=1) if is_end else day
         try:
+            if len(raw) == 10:
+                day = datetime.strptime(raw, "%Y-%m-%d").replace(tzinfo=UTC)
+                return day + timedelta(days=1) if is_end else day
             return datetime.strptime(raw, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
         except ValueError:
             return None
@@ -580,11 +669,13 @@ def json_event_span(event):
     return parse(event.get("start"), False), parse(event.get("end"), True)
 
 
-def filter_upcoming_json(events, now):
+def filter_upcoming_json(events: list[dict], now: datetime) -> list[dict]:
     """Отсеять прошедшие события из ранее сохранённого summary."""
     horizon = now + timedelta(days=WINDOW_DAYS)
-    out = []
+    out: list[dict] = []
     for event in events:
+        if not isinstance(event, dict):
+            continue
         start, end = json_event_span(event)
         if start is None:
             continue
@@ -594,68 +685,141 @@ def filter_upcoming_json(events, now):
     return sorted(out, key=lambda e: e.get("start", ""))
 
 
-def occurrences(events, now, horizon):
+def occurrences(events: list[CalendarEvent], now: datetime, horizon: datetime) -> list[CalendarEvent]:
     """Развернуть повторяющиеся события в пределах окна для сводки."""
-    overrides = {}
+    overrides: dict[str, set[datetime]] = {}
     for ev in events:
-        if ev["recurrence_id"]:
-            overrides.setdefault(ev["uid"], set()).add(ev["recurrence_id"])
+        if ev.recurrence_id:
+            overrides.setdefault(ev.uid, set()).add(ev.recurrence_id)
 
-    out = []
+    out: list[CalendarEvent] = []
     for ev in events:
-        if ev["recurrence_id"]:
+        if ev.recurrence_id:
             # Изменённый экземпляр серии — самостоятельное событие.
-            if ev["end"] >= now and ev["start"] <= horizon:
+            if ev.end >= now and ev.start <= horizon:
                 out.append(ev)
             continue
-        if not ev["rrule"] or rrulestr is None:
-            if ev["end"] >= now and ev["start"] <= horizon:
+        if not ev.rrule or rrulestr is None:
+            if ev.end >= now and ev.start <= horizon:
                 out.append(ev)
             continue
 
-        duration = ev["end"] - ev["start"]
+        duration = ev.end - ev.start
         try:
-            rule = rrulestr(ev["rrule"], dtstart=ev["start"])
+            rule = rrulestr(ev.rrule, dtstart=ev.start)
         except ValueError:
             try:
-                rule = rrulestr(ev["rrule"], dtstart=ev["start"].replace(tzinfo=None))
+                rule = rrulestr(ev.rrule, dtstart=ev.start.replace(tzinfo=None))
             except Exception:
-                if ev["end"] >= now and ev["start"] <= horizon:
+                if ev.end >= now and ev.start <= horizon:
                     out.append(ev)
                 continue
         except Exception:
             continue
 
-        excluded = {dt.astimezone(UTC) for dt, _ in ev["exdates"]}
-        excluded |= overrides.get(ev["uid"], set())
-        starts = []
+        excluded = {dt.astimezone(UTC) for dt, _ in ev.exdates}
+        excluded |= overrides.get(ev.uid, set())
+        starts: list[datetime] = []
         try:
             starts.extend(rule.between(now - duration - timedelta(seconds=1), horizon, inc=True))
-            starts.extend(dt for dt, _ in ev["rdates"] if now - duration <= dt <= horizon)
+            starts.extend(dt for dt, _ in ev.rdates if now - duration <= dt <= horizon)
         except Exception:
             pass
-        starts = sorted({s.astimezone(UTC) if s.tzinfo else s.replace(tzinfo=UTC) for s in starts})
-        for start in starts[:MAX_OCCURRENCES]:
+        sorted_starts = sorted({s.astimezone(UTC) if s.tzinfo else s.replace(tzinfo=UTC) for s in starts})
+        for start in sorted_starts[:MAX_OCCURRENCES]:
             if start in excluded:
                 continue
             end = start + duration
             if end < now or start > horizon:
                 continue
-            occurrence = dict(ev)
-            occurrence["start"] = start
-            occurrence["end"] = end
-            occurrence["uid"] = ev["uid"] + "#" + start.strftime("%Y%m%dT%H%M%SZ")
-            out.append(occurrence)
-    return sorted(out, key=lambda e: (e["start"], e["summary"]))
+            out.append(
+                replace(
+                    ev,
+                    start=start,
+                    end=end,
+                    uid=f"{ev.uid}#{start.strftime('%Y%m%dT%H%M%SZ')}",
+                )
+            )
+    return sorted(out, key=lambda e: (e.start, e.summary))
 
 
-def write_summary(result):
-    with open(SUMMARY_FILE, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(result, f, ensure_ascii=False, indent=2)
-        f.write("\n")
+def write_summary(result: dict) -> None:
+    payload = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
+    _atomic_write(SUMMARY_FILE, payload, newline="\n")
 
 
-def main():
+def _cron_number(token: str, names: dict[str, int] | None) -> int | None:
+    if token.isdigit():
+        return int(token)
+    if names is not None:
+        return names.get(token.lower())
+    return None
+
+
+def _valid_cron_field(field_str: str, bounds: tuple[int, int], names: dict[str, int] | None) -> bool:
+    for part in field_str.split(","):
+        if not part:
+            return False
+        pieces = part.split("/")
+        if len(pieces) > 2:
+            return False
+        if len(pieces) == 2 and (not pieces[1].isdigit() or int(pieces[1]) == 0):
+            return False
+        base = pieces[0]
+        if base == "*":
+            continue
+        m = re.fullmatch(r"([A-Za-z0-9]+)-([A-Za-z0-9]+)", base)
+        if m:
+            a = _cron_number(m.group(1), names)
+            b = _cron_number(m.group(2), names)
+            if a is None or b is None or a > b or a < bounds[0] or b > bounds[1]:
+                return False
+            continue
+        val = _cron_number(base, names)
+        if val is None or val < bounds[0] or val > bounds[1]:
+            return False
+    return True
+
+
+def is_valid_cron(expr: str) -> bool:
+    """Строгая проверка 5-польного cron-выражения."""
+    parts = str(expr or "").strip().split()
+    if len(parts) != 5:
+        return False
+    return all(_valid_cron_field(part, CRON_RANGES[i], CRON_NAMES[i]) for i, part in enumerate(parts))
+
+
+def update_workflow_cron(expr: str, path: str = WORKFLOW_FILE) -> bool:
+    """Обновляет `- cron: '...'` в файле workflow. Возвращает True при успешном изменении."""
+    cron = " ".join(str(expr or "").strip().split())
+    if not is_valid_cron(cron):
+        print(f"::warning::Некорректное cron-выражение: {cron!r} — расписание не изменено")
+        return False
+    with open(path, encoding="utf-8") as f:
+        src = f.read()
+    out, count = re.subn(
+        r"(- cron: ')[^']*(')",
+        lambda m: f"{m.group(1)}{cron}{m.group(2)}",
+        src,
+        count=1,
+    )
+    if not count:
+        print("::warning::В workflow не найден блок schedule cron")
+        return False
+    if out != src:
+        _atomic_write(path, out, newline="\n")
+    print(f"Cron-расписание обновлено: {cron}")
+    return True
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if args and args[0] == "--update-cron":
+        cron_expr = args[1] if len(args) > 1 else ""
+        wf_path = args[2] if len(args) > 2 else WORKFLOW_FILE
+        update_workflow_cron(cron_expr, wf_path)
+        return 0
+
     url = os.environ.get("MOODLE_ICS_URL", "").strip()
     now = datetime.now(UTC)
     checked_at = iso_z(now)
@@ -681,7 +845,7 @@ def main():
         )
         ensure_calendar_exists()
         write_summary(result)
-        print("[lucy] not_configured: " + result["message"])
+        print(f"[lucy] not_configured: {result['message']}")
         return 0
 
     try:
@@ -689,29 +853,26 @@ def main():
         unfolded = unfold(text)
         if not re.search(r"(?im)^BEGIN:VCALENDAR\s*$", unfolded):
             raise ValueError("ответ не похож на iCal-файл (нет BEGIN:VCALENDAR) — проверьте ссылку экспорта")
-        events, stats = parse_calendar(text)
-        if stats["source_events"] and not stats["parsed_events"] and not stats["cancelled_events"]:
+        events, stats = parse_calendar(unfolded, unfolded=True)
+        if stats.source_events and not stats.parsed_events and not stats.cancelled_events:
             raise ValueError(
-                "в ответе %d событий, но ни одно не удалось разобрать — "
-                "календарь оставлен без изменений" % stats["source_events"]
+                f"в ответе {stats.source_events} событий, но ни одно не удалось разобрать — "
+                "календарь оставлен без изменений"
             )
         changed = write_calendar(events)
         upcoming = occurrences(events, now, now + timedelta(days=WINDOW_DAYS))
-        warnings = []
-        if stats["skipped_events"]:
-            warnings.append("пропущено событий без корректной даты: %d" % stats["skipped_events"])
-        if stats["cancelled_events"]:
-            warnings.append("отменённых событий: %d" % stats["cancelled_events"])
-        if stats["unresolved_timezones"]:
+        warnings: list[str] = []
+        if stats.skipped_events:
+            warnings.append(f"пропущено событий без корректной даты: {stats.skipped_events}")
+        if stats.cancelled_events:
+            warnings.append(f"отменённых событий: {stats.cancelled_events}")
+        if stats.unresolved_timezones:
             warnings.append(
-                "не найдены часовые пояса: %s (время считано как UTC)"
-                % ", ".join(stats["unresolved_timezones"][:5])
+                f"не найдены часовые пояса: {', '.join(stats.unresolved_timezones[:5])} (время считано как UTC)"
             )
-        message = "Синхронизировано: %d событий, %d в ближайшие %d дней." % (
-            len(events), len(upcoming), WINDOW_DAYS
-        )
+        message = f"Синхронизировано: {len(events)} событий, {len(upcoming)} в ближайшие {WINDOW_DAYS} дней."
         if warnings:
-            message += " " + "; ".join(warnings) + "."
+            message += f" {'; '.join(warnings)}."
         result.update(
             status="ok",
             message=message,
@@ -722,15 +883,16 @@ def main():
             calendar_changed=changed,
             events=[event_json(e) for e in upcoming],
         )
-        print("[lucy] ok: " + message)
+        print(f"[lucy] ok: {message}")
     except Exception as exc:
         # При сбое не трогаем ранее опубликованный calendar.ics: лучше
-        # показывать slightly устаревшие данные, чем пустую подписку.
+        # показывать слегка устаревшие данные, чем пустую подписку.
+        safe_err = sanitize_error(exc, url)
         result["status"] = "error"
-        result["message"] = "Не удалось синхронизировать календарь: %s" % exc
+        result["message"] = f"Не удалось синхронизировать календарь: {safe_err}"
         ensure_calendar_exists()
         write_summary(result)
-        print("[lucy] error: " + result["message"])
+        print(f"[lucy] error: {result['message']}")
         return 1
 
     write_summary(result)

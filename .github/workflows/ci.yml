@@ -26,8 +26,10 @@ jobs:
       - name: Run Python tests
         run: python -m unittest discover -s tests -v
 
-      - name: Check JavaScript syntax
-        run: node --check app.js
+      - name: Check JavaScript syntax and run JS tests
+        run: |
+          for f in js/*.js; do node --check "$f"; done
+          node --test tests/test_app.mjs
 
       - name: Validate generated calendar
         run: |
