@@ -1,39 +1,22 @@
 {
   "status": "ok",
-  "message": "Синхронизировано: 25 событий, 11 в ближайшие 14 дней.",
-  "checked_at": "2026-12-16T05:52:39Z",
-  "updated_at": "2026-12-16T05:52:39Z",
+  "message": "Синхронизировано: 29 событий, 11 в ближайшие 14 дней.",
+  "checked_at": "2026-12-16T17:03:08Z",
+  "updated_at": "2026-12-16T17:03:08Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 25,
+  "event_count": 29,
   "upcoming_count": 11,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
     {
-      "uid": "21718@moodle.huji.ac.il/2026-27",
-      "title": "תרגיל מסכם opens",
-      "course": "72128-מבוא לביולוגיה של האורגניזם",
-      "categories": [
-        "72128-מבוא לביולוגיה של האורגניזם"
-      ],
-      "type": "opening",
-      "start": "2026-12-16T08:00:00Z",
-      "end": "2026-12-16T08:00:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "מלאו את הטבלה.\nמומלץ למלא את הטבלה לאחר כל מעבדה.",
-      "recurring": false,
-      "recurrence_id": null
-    },
-    {
       "uid": "100570@moodle.huji.ac.il/2026-27",
-      "title": "נפתח ב תרגיל 9 - חדש",
+      "title": "תרגיל 9 opens",
       "course": "80125-מתמטיקה למדעים 1",
       "categories": [
         "80125-מתמטיקה למדעים 1"
       ],
-      "type": "event",
+      "type": "opening",
       "start": "2026-12-17T13:00:00Z",
       "end": "2026-12-17T13:00:00Z",
       "all_day": false,
@@ -74,6 +57,23 @@
       "location": "",
       "link": "",
       "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "21997@moodle.huji.ac.il/2026-27",
+      "title": "נפתח ב תרגיל 9 - הדוגמה המרכזית (שעתוק ותרגום)",
+      "course": "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה",
+      "categories": [
+        "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה"
+      ],
+      "type": "event",
+      "start": "2026-12-19T22:00:00Z",
+      "end": "2026-12-19T22:00:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "שימו לב! \nלתרגיל זה 2 ניסיונות מענה, ושאלות עשויות להשתנות בין ניסיונות מענה שונים.",
       "recurring": false,
       "recurrence_id": null
     },
@@ -130,7 +130,7 @@
     },
     {
       "uid": "100206@moodle.huji.ac.il/2026-27",
-      "title": "תאריך הגשה דוח מעבדה - 7 תולעים טבעתיות - 72128-07-מעבדה-72128 - -Introduction to Biology and Evolution of Organisms",
+      "title": "דוח מעבדה - 7 תולעים טבעתיות - 72128-07-מעבדה-72128 - -Introduction to Biology and Evolution of Organisms closes",
       "course": "72128-מבוא לביולוגיה של האורגניזם",
       "categories": [
         "72128-מבוא לביולוגיה של האורגניזם"
@@ -181,7 +181,7 @@
     },
     {
       "uid": "100571@moodle.huji.ac.il/2026-27",
-      "title": "תאריך הגשה תרגיל 9 - חדש",
+      "title": "תרגיל 9 closes",
       "course": "80125-מתמטיקה למדעים 1",
       "categories": [
         "80125-מתמטיקה למדעים 1"
