@@ -1,11 +1,11 @@
 {
   "status": "ok",
-  "message": "Синхронизировано: 24 событий, 9 в ближайшие 14 дней.",
-  "checked_at": "2026-12-15T09:59:16Z",
-  "updated_at": "2026-12-15T09:59:16Z",
+  "message": "Синхронизировано: 25 событий, 11 в ближайшие 14 дней.",
+  "checked_at": "2026-12-16T05:52:39Z",
+  "updated_at": "2026-12-16T05:52:39Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 24,
-  "upcoming_count": 9,
+  "event_count": 25,
+  "upcoming_count": 11,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
@@ -23,6 +23,23 @@
       "location": "",
       "link": "",
       "description": "מלאו את הטבלה.\nמומלץ למלא את הטבלה לאחר כל מעבדה.",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "100570@moodle.huji.ac.il/2026-27",
+      "title": "נפתח ב תרגיל 9 - חדש",
+      "course": "80125-מתמטיקה למדעים 1",
+      "categories": [
+        "80125-מתמטיקה למדעים 1"
+      ],
+      "type": "event",
+      "start": "2026-12-17T13:00:00Z",
+      "end": "2026-12-17T13:00:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
       "recurring": false,
       "recurrence_id": null
     },
@@ -159,6 +176,23 @@
       "location": "",
       "link": "",
       "description": "שימו לב! \nלתרגיל זה 2 ניסיונות מענה, ושאלות עשויות להשתנות בין ניסיונות מענה שונים.",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "100571@moodle.huji.ac.il/2026-27",
+      "title": "תאריך הגשה תרגיל 9 - חדש",
+      "course": "80125-מתמטיקה למדעים 1",
+      "categories": [
+        "80125-מתמטיקה למדעים 1"
+      ],
+      "type": "deadline",
+      "start": "2026-12-27T21:59:00Z",
+      "end": "2026-12-27T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
       "recurring": false,
       "recurrence_id": null
     }
