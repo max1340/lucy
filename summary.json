@@ -1,48 +1,14 @@
 {
   "status": "ok",
-  "message": "Синхронизировано: 29 событий, 11 в ближайшие 14 дней.",
-  "checked_at": "2026-12-17T12:51:48Z",
-  "updated_at": "2026-12-17T12:51:48Z",
+  "message": "Синхронизировано: 31 событий, 11 в ближайшие 14 дней.",
+  "checked_at": "2026-12-17T21:58:35Z",
+  "updated_at": "2026-12-17T21:58:35Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 29,
+  "event_count": 31,
   "upcoming_count": 11,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
-    {
-      "uid": "100570@moodle.huji.ac.il/2026-27",
-      "title": "תרגיל 9 opens",
-      "course": "80125-מתמטיקה למדעים 1",
-      "categories": [
-        "80125-מתמטיקה למדעים 1"
-      ],
-      "type": "opening",
-      "start": "2026-12-17T13:00:00Z",
-      "end": "2026-12-17T13:00:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
-    {
-      "uid": "93566@moodle.huji.ac.il/2026-27",
-      "title": "תאריך הגשה בדקו את עצמכם 2: סטויכיומטריה וזיהוי חומרים",
-      "course": "69174-כימיה כללית לתלמידי ביולוגיה",
-      "categories": [
-        "69174-כימיה כללית לתלמידי ביולוגיה"
-      ],
-      "type": "deadline",
-      "start": "2026-12-17T21:55:00Z",
-      "end": "2026-12-17T21:55:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
     {
       "uid": "96078@moodle.huji.ac.il/2026-27",
       "title": "תרגיל 8 closes",
@@ -129,6 +95,40 @@
       "recurrence_id": null
     },
     {
+      "uid": "21792@moodle.huji.ac.il/2026-27",
+      "title": "פתיחת מעבדה 8 - שני opens",
+      "course": "72128-מבוא לביולוגיה של האורגניזם",
+      "categories": [
+        "72128-מבוא לביולוגיה של האורגניזם"
+      ],
+      "type": "opening",
+      "start": "2026-12-21T10:00:00Z",
+      "end": "2026-12-21T10:00:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "21793@moodle.huji.ac.il/2026-27",
+      "title": "פתיחת מעבדה 8 - שני closes",
+      "course": "72128-מבוא לביולוגיה של האורגניזם",
+      "categories": [
+        "72128-מבוא לביולוגיה של האורגניזם"
+      ],
+      "type": "deadline",
+      "start": "2026-12-21T10:10:00Z",
+      "end": "2026-12-21T10:10:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
       "uid": "100206@moodle.huji.ac.il/2026-27",
       "title": "דוח מעבדה - 7 תולעים טבעתיות - 72128-07-מעבדה-72128 - -Introduction to Biology and Evolution of Organisms closes",
       "course": "72128-מבוא לביולוגיה של האורגניזם",
@@ -197,5 +197,5 @@
       "recurrence_id": null
     }
   ],
-  "calendar_changed": false
+  "calendar_changed": true
 }
