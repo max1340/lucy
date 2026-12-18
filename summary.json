@@ -1,31 +1,14 @@
 {
-  "status": "ok",
-  "message": "Синхронизировано: 31 событий, 11 в ближайшие 14 дней.",
-  "checked_at": "2026-12-17T21:58:35Z",
+  "status": "error",
+  "message": "Не удалось синхронизировать календарь: <urlopen error timed out>",
+  "checked_at": "2026-12-18T05:07:35Z",
   "updated_at": "2026-12-17T21:58:35Z",
   "source_host": "moodle.huji.ac.il",
   "event_count": 31,
-  "upcoming_count": 11,
+  "upcoming_count": 10,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
-    {
-      "uid": "96078@moodle.huji.ac.il/2026-27",
-      "title": "תרגיל 8 closes",
-      "course": "77133-מכניקה וזורמים למדעים",
-      "categories": [
-        "77133-מכניקה וזורמים למדעים"
-      ],
-      "type": "deadline",
-      "start": "2026-12-17T21:59:00Z",
-      "end": "2026-12-17T21:59:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
     {
       "uid": "21997@moodle.huji.ac.il/2026-27",
       "title": "נפתח ב תרגיל 9 - הדוגמה המרכזית (שעתוק ותרגום)",
@@ -196,6 +179,5 @@
       "recurring": false,
       "recurrence_id": null
     }
-  ],
-  "calendar_changed": true
+  ]
 }
