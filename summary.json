@@ -1,10 +1,10 @@
 {
   "status": "ok",
-  "message": "Синхронизировано: 26 событий, 10 в ближайшие 14 дней.",
-  "checked_at": "2026-12-19T11:53:51Z",
-  "updated_at": "2026-12-19T11:53:51Z",
+  "message": "Синхронизировано: 24 событий, 10 в ближайшие 14 дней.",
+  "checked_at": "2026-12-19T16:56:06Z",
+  "updated_at": "2026-12-19T16:56:06Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 26,
+  "event_count": 24,
   "upcoming_count": 10,
   "window_days": 14,
   "refresh_interval_hours": 6,
@@ -112,15 +112,15 @@
       "recurrence_id": null
     },
     {
-      "uid": "100206@moodle.huji.ac.il/2026-27",
-      "title": "דוח מעבדה - 7 תולעים טבעתיות - 72128-07-מעבדה-72128 - -Introduction to Biology and Evolution of Organisms closes",
+      "uid": "21791@moodle.huji.ac.il/2026-27",
+      "title": "תאריך הגשה דוח מעבדה - 7 תולעים טבעתיות",
       "course": "72128-מבוא לביולוגיה של האורגניזם",
       "categories": [
         "72128-מבוא לביולוגיה של האורגניזם"
       ],
       "type": "deadline",
-      "start": "2026-12-21T11:00:00Z",
-      "end": "2026-12-21T11:00:00Z",
+      "start": "2026-12-22T11:00:00Z",
+      "end": "2026-12-22T11:00:00Z",
       "all_day": false,
       "location": "",
       "link": "",
