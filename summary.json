@@ -1,10 +1,10 @@
 {
   "status": "ok",
-  "message": "Синхронизировано: 29 событий, 10 в ближайшие 14 дней.",
-  "checked_at": "2026-12-19T04:58:13Z",
-  "updated_at": "2026-12-19T04:58:13Z",
+  "message": "Синхронизировано: 26 событий, 10 в ближайшие 14 дней.",
+  "checked_at": "2026-12-19T11:53:51Z",
+  "updated_at": "2026-12-19T11:53:51Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 29,
+  "event_count": 26,
   "upcoming_count": 10,
   "window_days": 14,
   "refresh_interval_hours": 6,
@@ -180,5 +180,5 @@
       "recurrence_id": null
     }
   ],
-  "calendar_changed": false
+  "calendar_changed": true
 }
