@@ -1,31 +1,14 @@
 {
   "status": "ok",
-  "message": "Синхронизировано: 24 событий, 10 в ближайшие 14 дней.",
-  "checked_at": "2026-12-19T21:11:05Z",
-  "updated_at": "2026-12-19T21:11:05Z",
+  "message": "Синхронизировано: 24 событий, 9 в ближайшие 14 дней.",
+  "checked_at": "2026-12-20T04:47:50Z",
+  "updated_at": "2026-12-20T04:47:50Z",
   "source_host": "moodle.huji.ac.il",
   "event_count": 24,
-  "upcoming_count": 10,
+  "upcoming_count": 9,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
-    {
-      "uid": "21997@moodle.huji.ac.il/2026-27",
-      "title": "נפתח ב תרגיל 9 - הדוגמה המרכזית (שעתוק ותרגום)",
-      "course": "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה",
-      "categories": [
-        "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה"
-      ],
-      "type": "event",
-      "start": "2026-12-19T22:00:00Z",
-      "end": "2026-12-19T22:00:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "שימו לב! \nלתרגיל זה 2 ניסיונות מענה, ושאלות עשויות להשתנות בין ניסיונות מענה שונים.",
-      "recurring": false,
-      "recurrence_id": null
-    },
     {
       "uid": "24770@moodle.huji.ac.il/2026-27",
       "title": "מטלת מגן מספר 3 פז closes",
