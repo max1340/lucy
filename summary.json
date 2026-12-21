@@ -1,48 +1,14 @@
 {
-  "status": "ok",
-  "message": "Синхронизировано: 23 событий, 7 в ближайшие 14 дней.",
-  "checked_at": "2026-12-21T05:22:12Z",
+  "status": "error",
+  "message": "Не удалось синхронизировать календарь: <urlopen error timed out>",
+  "checked_at": "2026-12-21T14:57:45Z",
   "updated_at": "2026-12-21T05:22:12Z",
   "source_host": "moodle.huji.ac.il",
   "event_count": 23,
-  "upcoming_count": 7,
+  "upcoming_count": 5,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
-    {
-      "uid": "21792@moodle.huji.ac.il/2026-27",
-      "title": "פתיחת מעבדה 8 - שני opens",
-      "course": "72128-מבוא לביולוגיה של האורגניזם",
-      "categories": [
-        "72128-מבוא לביולוגיה של האורגניזם"
-      ],
-      "type": "opening",
-      "start": "2026-12-21T10:00:00Z",
-      "end": "2026-12-21T10:00:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
-    {
-      "uid": "21793@moodle.huji.ac.il/2026-27",
-      "title": "פתיחת מעבדה 8 - שני closes",
-      "course": "72128-מבוא לביולוגיה של האורגניזם",
-      "categories": [
-        "72128-מבוא לביולוגיה של האורגניזם"
-      ],
-      "type": "deadline",
-      "start": "2026-12-21T10:10:00Z",
-      "end": "2026-12-21T10:10:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
     {
       "uid": "21791@moodle.huji.ac.il/2026-27",
       "title": "תאריך הגשה דוח מעבדה - 7 תולעים טבעתיות",
@@ -128,6 +94,5 @@
       "recurring": false,
       "recurrence_id": null
     }
-  ],
-  "calendar_changed": true
+  ]
 }
