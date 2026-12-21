@@ -1,65 +1,14 @@
 {
-  "status": "error",
-  "message": "Не удалось синхронизировать календарь: <urlopen error timed out>",
-  "checked_at": "2026-12-20T21:29:16Z",
-  "updated_at": "2026-12-20T04:47:50Z",
+  "status": "ok",
+  "message": "Синхронизировано: 23 событий, 7 в ближайшие 14 дней.",
+  "checked_at": "2026-12-21T05:22:12Z",
+  "updated_at": "2026-12-21T05:22:12Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 24,
-  "upcoming_count": 9,
+  "event_count": 23,
+  "upcoming_count": 7,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
-    {
-      "uid": "24770@moodle.huji.ac.il/2026-27",
-      "title": "מטלת מגן מספר 3 פז closes",
-      "course": "80125-מתמטיקה למדעים 1",
-      "categories": [
-        "80125-מתמטיקה למדעים 1"
-      ],
-      "type": "deadline",
-      "start": "2026-12-20T21:59:00Z",
-      "end": "2026-12-20T21:59:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
-    {
-      "uid": "21996@moodle.huji.ac.il/2026-27",
-      "title": "תאריך הגשה תרגיל 7 - חומצות גרעין, שכפול DNA ומיטוזה",
-      "course": "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה",
-      "categories": [
-        "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה"
-      ],
-      "type": "deadline",
-      "start": "2026-12-20T21:59:00Z",
-      "end": "2026-12-20T21:59:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "שימו לב! \nלתרגיל זה 2 ניסיונות מענה, ושאלות עשויות להשתנות בין ניסיונות מענה שונים.",
-      "recurring": false,
-      "recurrence_id": null
-    },
-    {
-      "uid": "96030@moodle.huji.ac.il/2026-27",
-      "title": "תאריך הגשה תרגיל 8",
-      "course": "80125-מתמטיקה למדעים 1",
-      "categories": [
-        "80125-מתמטיקה למדעים 1"
-      ],
-      "type": "deadline",
-      "start": "2026-12-20T21:59:00Z",
-      "end": "2026-12-20T21:59:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
     {
       "uid": "21792@moodle.huji.ac.il/2026-27",
       "title": "פתיחת מעבדה 8 - שני opens",
@@ -161,6 +110,24 @@
       "description": "",
       "recurring": false,
       "recurrence_id": null
+    },
+    {
+      "uid": "21998@moodle.huji.ac.il/2026-27",
+      "title": "תאריך הגשה תרגיל 9 - הדוגמה המרכזית (שעתוק ותרגום)",
+      "course": "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה",
+      "categories": [
+        "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה"
+      ],
+      "type": "deadline",
+      "start": "2027-01-03T21:59:00Z",
+      "end": "2027-01-03T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "שימו לב! \nלתרגיל זה 2 ניסיונות מענה, ושאלות עשויות להשתנות בין ניסיונות מענה שונים.",
+      "recurring": false,
+      "recurrence_id": null
     }
-  ]
+  ],
+  "calendar_changed": true
 }
