@@ -1,31 +1,14 @@
 {
   "status": "ok",
-  "message": "Синхронизировано: 30 событий, 11 в ближайшие 14 дней.",
-  "checked_at": "2026-12-22T00:25:23Z",
-  "updated_at": "2026-12-22T00:25:23Z",
+  "message": "Синхронизировано: 29 событий, 10 в ближайшие 14 дней.",
+  "checked_at": "2026-12-22T13:52:04Z",
+  "updated_at": "2026-12-22T13:52:04Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 30,
-  "upcoming_count": 11,
+  "event_count": 29,
+  "upcoming_count": 10,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
-    {
-      "uid": "21791@moodle.huji.ac.il/2026-27",
-      "title": "תאריך הגשה דוח מעבדה - 7 תולעים טבעתיות",
-      "course": "72128-מבוא לביולוגיה של האורגניזם",
-      "categories": [
-        "72128-מבוא לביולוגיה של האורגניזם"
-      ],
-      "type": "deadline",
-      "start": "2026-12-22T11:00:00Z",
-      "end": "2026-12-22T11:00:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
     {
       "uid": "32347@moodle.huji.ac.il/2026-27",
       "title": "תאריך הגשה תרגיל 9 - חישובי pH (תשפ״ו)",
