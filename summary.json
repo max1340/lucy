@@ -1,11 +1,11 @@
 {
-  "status": "error",
-  "message": "Не удалось синхронизировать календарь: <urlopen error timed out>",
-  "checked_at": "2026-12-21T14:57:45Z",
-  "updated_at": "2026-12-21T05:22:12Z",
+  "status": "ok",
+  "message": "Синхронизировано: 30 событий, 11 в ближайшие 14 дней.",
+  "checked_at": "2026-12-22T00:25:23Z",
+  "updated_at": "2026-12-22T00:25:23Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 23,
-  "upcoming_count": 5,
+  "event_count": 30,
+  "upcoming_count": 11,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
@@ -36,6 +36,23 @@
       "type": "deadline",
       "start": "2026-12-24T21:59:00Z",
       "end": "2026-12-24T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "24781@moodle.huji.ac.il/2026-27",
+      "title": "מטלת מגן מספר 4 תשפו opens",
+      "course": "80125-מתמטיקה למדעים 1",
+      "categories": [
+        "80125-מתמטיקה למדעים 1"
+      ],
+      "type": "opening",
+      "start": "2026-12-27T06:00:00Z",
+      "end": "2026-12-27T06:00:00Z",
       "all_day": false,
       "location": "",
       "link": "",
@@ -78,6 +95,91 @@
       "recurrence_id": null
     },
     {
+      "uid": "32352@moodle.huji.ac.il/2026-27",
+      "title": "נפתח ב תרגיל 11 - חמזור (תשפ\"ו)",
+      "course": "69174-כימיה כללית לתלמידי ביולוגיה",
+      "categories": [
+        "69174-כימיה כללית לתלמידי ביולוגיה"
+      ],
+      "type": "event",
+      "start": "2026-12-28T10:30:00Z",
+      "end": "2026-12-28T10:30:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "100223@moodle.huji.ac.il/2026-27",
+      "title": "תאריך הגשה דוח מעבדה 8 - מתנשלים - 72128-07-מעבדה-72128 - -Introduction to Biology and Evolution of Organisms",
+      "course": "72128-מבוא לביולוגיה של האורגניזם",
+      "categories": [
+        "72128-מבוא לביולוגיה של האורגניזם"
+      ],
+      "type": "deadline",
+      "start": "2026-12-28T11:00:00Z",
+      "end": "2026-12-28T11:00:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "32351@moodle.huji.ac.il/2026-27",
+      "title": "תאריך הגשה תרגיל 10 - שיקוע",
+      "course": "69174-כימיה כללית לתלמידי ביולוגיה",
+      "categories": [
+        "69174-כימיה כללית לתלמידי ביולוגיה"
+      ],
+      "type": "deadline",
+      "start": "2026-12-31T21:59:00Z",
+      "end": "2026-12-31T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "תרגיל 10 עוסק בריאקציות שיקוע ומסיסות מולארית. שימו לב להוראות וענו בהתאם!\nבהצלחה!",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "33110@moodle.huji.ac.il/2026-27",
+      "title": "תרגיל 10 closes",
+      "course": "77133-מכניקה וזורמים למדעים",
+      "categories": [
+        "77133-מכניקה וזורמים למדעים"
+      ],
+      "type": "deadline",
+      "start": "2026-12-31T22:00:00Z",
+      "end": "2026-12-31T22:00:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "24782@moodle.huji.ac.il/2026-27",
+      "title": "מטלת מגן מספר 4 תשפו closes",
+      "course": "80125-מתמטיקה למדעים 1",
+      "categories": [
+        "80125-מתמטיקה למדעים 1"
+      ],
+      "type": "deadline",
+      "start": "2027-01-03T21:59:00Z",
+      "end": "2027-01-03T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
       "uid": "21998@moodle.huji.ac.il/2026-27",
       "title": "תאריך הגשה תרגיל 9 - הדוגמה המרכזית (שעתוק ותרגום)",
       "course": "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה",
@@ -94,5 +196,6 @@
       "recurring": false,
       "recurrence_id": null
     }
-  ]
+  ],
+  "calendar_changed": true
 }
