@@ -1,11 +1,11 @@
 {
   "status": "ok",
-  "message": "Синхронизировано: 29 событий, 10 в ближайшие 14 дней.",
-  "checked_at": "2026-12-22T13:52:04Z",
-  "updated_at": "2026-12-22T13:52:04Z",
+  "message": "Синхронизировано: 28 событий, 11 в ближайшие 14 дней.",
+  "checked_at": "2026-12-22T22:57:21Z",
+  "updated_at": "2026-12-22T22:57:21Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 29,
-  "upcoming_count": 10,
+  "event_count": 28,
+  "upcoming_count": 11,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
@@ -15,6 +15,23 @@
       "course": "69174-כימיה כללית לתלמידי ביולוגיה",
       "categories": [
         "69174-כימיה כללית לתלמידי ביולוגיה"
+      ],
+      "type": "deadline",
+      "start": "2026-12-24T21:59:00Z",
+      "end": "2026-12-24T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "33108@moodle.huji.ac.il/2026-27",
+      "title": "תרגיל 9 closes",
+      "course": "77133-מכניקה וזורמים למדעים",
+      "categories": [
+        "77133-מכניקה וזורמים למדעים"
       ],
       "type": "deadline",
       "start": "2026-12-24T21:59:00Z",
