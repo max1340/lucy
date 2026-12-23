@@ -1,14 +1,31 @@
 {
   "status": "ok",
-  "message": "Синхронизировано: 28 событий, 11 в ближайшие 14 дней.",
-  "checked_at": "2026-12-23T05:50:45Z",
-  "updated_at": "2026-12-23T05:50:45Z",
+  "message": "Синхронизировано: 30 событий, 13 в ближайшие 14 дней.",
+  "checked_at": "2026-12-23T13:36:15Z",
+  "updated_at": "2026-12-23T13:36:15Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 28,
-  "upcoming_count": 11,
+  "event_count": 30,
+  "upcoming_count": 13,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
+    {
+      "uid": "103529@moodle.huji.ac.il/2026-27",
+      "title": "תרגיל 10 תשפ״ז opens",
+      "course": "80125-מתמטיקה למדעים 1",
+      "categories": [
+        "80125-מתמטיקה למדעים 1"
+      ],
+      "type": "opening",
+      "start": "2026-12-24T13:00:00Z",
+      "end": "2026-12-24T13:00:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
     {
       "uid": "32347@moodle.huji.ac.il/2026-27",
       "title": "תאריך הגשה תרגיל 9 - חישובי pH (תשפ״ו)",
@@ -195,7 +212,24 @@
       "description": "שימו לב! \nלתרגיל זה 2 ניסיונות מענה, ושאלות עשויות להשתנות בין ניסיונות מענה שונים.",
       "recurring": false,
       "recurrence_id": null
+    },
+    {
+      "uid": "103532@moodle.huji.ac.il/2026-27",
+      "title": "תרגיל 10 תשפ״ז closes",
+      "course": "80125-מתמטיקה למדעים 1",
+      "categories": [
+        "80125-מתמטיקה למדעים 1"
+      ],
+      "type": "deadline",
+      "start": "2027-01-03T21:59:00Z",
+      "end": "2027-01-03T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
     }
   ],
-  "calendar_changed": false
+  "calendar_changed": true
 }
