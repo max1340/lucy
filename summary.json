@@ -1,7 +1,7 @@
 {
   "status": "error",
   "message": "Не удалось синхронизировать календарь: <urlopen error timed out>",
-  "checked_at": "2026-12-26T05:41:56Z",
+  "checked_at": "2026-12-26T12:51:37Z",
   "updated_at": "2026-12-24T13:41:42Z",
   "source_host": "moodle.huji.ac.il",
   "event_count": 30,
