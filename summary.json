@@ -1,48 +1,14 @@
 {
   "status": "ok",
-  "message": "Синхронизировано: 25 событий, 13 в ближайшие 14 дней.",
-  "checked_at": "2026-12-27T13:01:48Z",
-  "updated_at": "2026-12-27T13:01:48Z",
+  "message": "Синхронизировано: 27 событий, 13 в ближайшие 14 дней.",
+  "checked_at": "2026-12-27T22:07:51Z",
+  "updated_at": "2026-12-27T22:07:51Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 25,
+  "event_count": 27,
   "upcoming_count": 13,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
-    {
-      "uid": "22004@moodle.huji.ac.il/2026-27",
-      "title": "תאריך הגשה תרגיל 8 - אנזימים ומטבוליזם",
-      "course": "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה",
-      "categories": [
-        "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה"
-      ],
-      "type": "deadline",
-      "start": "2026-12-27T21:59:00Z",
-      "end": "2026-12-27T21:59:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "שימו לב! \nלתרגיל זה 2 ניסיונות מענה, ושאלות עשויות להשתנות בין ניסיונות מענה שונים.",
-      "recurring": false,
-      "recurrence_id": null
-    },
-    {
-      "uid": "100571@moodle.huji.ac.il/2026-27",
-      "title": "תרגיל 9 closes",
-      "course": "80125-מתמטיקה למדעים 1",
-      "categories": [
-        "80125-מתמטיקה למדעים 1"
-      ],
-      "type": "deadline",
-      "start": "2026-12-27T21:59:00Z",
-      "end": "2026-12-27T21:59:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
     {
       "uid": "21800@moodle.huji.ac.il/2026-27",
       "title": "פתיחת מעבדה 9 - שני opens",
@@ -197,6 +163,23 @@
       "recurrence_id": null
     },
     {
+      "uid": "103952@moodle.huji.ac.il/2026-27",
+      "title": "תאריך הגשה תרגיל 11",
+      "course": "77133-מכניקה וזורמים למדעים",
+      "categories": [
+        "77133-מכניקה וזורמים למדעים"
+      ],
+      "type": "deadline",
+      "start": "2027-01-07T21:59:00Z",
+      "end": "2027-01-07T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
       "uid": "104195@moodle.huji.ac.il/2026-27",
       "title": "תאריך הגשה בדקו את עצמכם 3: טיטרציות חומצה ובסיס",
       "course": "69174-כימיה כללית לתלמידי ביולוגיה",
@@ -227,6 +210,23 @@
       "location": "",
       "link": "",
       "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "22000@moodle.huji.ac.il/2026-27",
+      "title": "תאריך הגשה תרגיל 10 - ממברנות",
+      "course": "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה",
+      "categories": [
+        "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה"
+      ],
+      "type": "deadline",
+      "start": "2027-01-10T21:59:00Z",
+      "end": "2027-01-10T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "שימו לב! \nלתרגיל זה 2 ניסיונות מענה, ושאלות עשויות להשתנות בין ניסיונות מענה שונים.",
       "recurring": false,
       "recurrence_id": null
     }
