@@ -1,82 +1,14 @@
 {
   "status": "ok",
-  "message": "Синхронизировано: 27 событий, 13 в ближайшие 14 дней.",
-  "checked_at": "2026-12-28T06:05:01Z",
-  "updated_at": "2026-12-28T06:05:01Z",
+  "message": "Синхронизировано: 29 событий, 10 в ближайшие 14 дней.",
+  "checked_at": "2026-12-28T16:25:44Z",
+  "updated_at": "2026-12-28T16:25:44Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 27,
-  "upcoming_count": 13,
+  "event_count": 29,
+  "upcoming_count": 10,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
-    {
-      "uid": "21800@moodle.huji.ac.il/2026-27",
-      "title": "פתיחת מעבדה 9 - שני opens",
-      "course": "72128-מבוא לביולוגיה של האורגניזם",
-      "categories": [
-        "72128-מבוא לביולוגיה של האורגניזם"
-      ],
-      "type": "opening",
-      "start": "2026-12-28T10:00:00Z",
-      "end": "2026-12-28T10:00:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
-    {
-      "uid": "21801@moodle.huji.ac.il/2026-27",
-      "title": "פתיחת מעבדה 9 - שני closes",
-      "course": "72128-מבוא לביולוגיה של האורגניזם",
-      "categories": [
-        "72128-מבוא לביולוגיה של האורגניזם"
-      ],
-      "type": "deadline",
-      "start": "2026-12-28T10:10:00Z",
-      "end": "2026-12-28T10:10:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
-    {
-      "uid": "32352@moodle.huji.ac.il/2026-27",
-      "title": "נפתח ב תרגיל 11 - חמזור (תשפ\"ו)",
-      "course": "69174-כימיה כללית לתלמידי ביולוגיה",
-      "categories": [
-        "69174-כימיה כללית לתלמידי ביולוגיה"
-      ],
-      "type": "event",
-      "start": "2026-12-28T10:30:00Z",
-      "end": "2026-12-28T10:30:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
-    {
-      "uid": "100223@moodle.huji.ac.il/2026-27",
-      "title": "תאריך הגשה דוח מעבדה 8 - מתנשלים - 72128-07-מעבדה-72128 - -Introduction to Biology and Evolution of Organisms",
-      "course": "72128-מבוא לביולוגיה של האורגניזם",
-      "categories": [
-        "72128-מבוא לביולוגיה של האורגניזם"
-      ],
-      "type": "deadline",
-      "start": "2026-12-28T11:00:00Z",
-      "end": "2026-12-28T11:00:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
     {
       "uid": "32351@moodle.huji.ac.il/2026-27",
       "title": "תאריך הגשה תרגיל 10 - שיקוע",
@@ -155,6 +87,23 @@
       "type": "deadline",
       "start": "2027-01-03T21:59:00Z",
       "end": "2027-01-03T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "21807@moodle.huji.ac.il/2026-27",
+      "title": "תאריך הגשה דוח מעבדה 9 - חרקים",
+      "course": "72128-מבוא לביולוגיה של האורגניזם",
+      "categories": [
+        "72128-מבוא לביולוגיה של האורגניזם"
+      ],
+      "type": "deadline",
+      "start": "2027-01-05T11:00:00Z",
+      "end": "2027-01-05T11:00:00Z",
       "all_day": false,
       "location": "",
       "link": "",
