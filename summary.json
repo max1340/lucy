@@ -1,11 +1,11 @@
 {
   "status": "ok",
-  "message": "Синхронизировано: 30 событий, 10 в ближайшие 14 дней.",
-  "checked_at": "2026-12-29T14:54:49Z",
-  "updated_at": "2026-12-29T14:54:49Z",
+  "message": "Синхронизировано: 28 событий, 11 в ближайшие 14 дней.",
+  "checked_at": "2026-12-29T23:28:18Z",
+  "updated_at": "2026-12-29T23:28:18Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 30,
-  "upcoming_count": 10,
+  "event_count": 28,
+  "upcoming_count": 11,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
@@ -176,6 +176,23 @@
       "location": "",
       "link": "",
       "description": "שימו לב! \nלתרגיל זה 2 ניסיונות מענה, ושאלות עשויות להשתנות בין ניסיונות מענה שונים.",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "91961@moodle.huji.ac.il/2026-27",
+      "title": "בחירת נושא לפרזנטציה - קבוצה 07 closes",
+      "course": "72128-מבוא לביולוגיה של האורגניזם",
+      "categories": [
+        "72128-מבוא לביולוגיה של האורגניזם"
+      ],
+      "type": "deadline",
+      "start": "2027-01-12T21:59:00Z",
+      "end": "2027-01-12T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "בחרו את הנושא עליו תרצו להעביר פרזנטציה. ההצגה מתבצעת במעבדה הרלוונטית לנושא.\n מעבדה 7 - תולעים טבעתיות\nמעבדה 9 - חרקים\nמעבדה 10 - קווצי עור\nמעבדה 11 - חולייתנים\n על כל סטודנט לבחור נושא מהנושאים הבאים:",
       "recurring": false,
       "recurrence_id": null
     }
