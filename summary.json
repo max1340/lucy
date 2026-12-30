@@ -1,14 +1,31 @@
 {
-  "status": "error",
-  "message": "Не удалось синхронизировать календарь: Remote end closed connection without response",
-  "checked_at": "2026-12-30T14:07:59Z",
-  "updated_at": "2026-12-30T06:03:33Z",
+  "status": "ok",
+  "message": "Синхронизировано: 32 событий, 13 в ближайшие 14 дней.",
+  "checked_at": "2026-12-30T23:30:56Z",
+  "updated_at": "2026-12-30T23:30:56Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 28,
-  "upcoming_count": 11,
+  "event_count": 32,
+  "upcoming_count": 13,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
+    {
+      "uid": "24791@moodle.huji.ac.il/2026-27",
+      "title": "תרגיל 11 opens",
+      "course": "80125-מתמטיקה למדעים 1",
+      "categories": [
+        "80125-מתמטיקה למדעים 1"
+      ],
+      "type": "opening",
+      "start": "2026-12-31T13:00:00Z",
+      "end": "2026-12-31T13:00:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
     {
       "uid": "32351@moodle.huji.ac.il/2026-27",
       "title": "תאריך הגשה תרגיל 10 - שיקוע",
@@ -163,6 +180,23 @@
       "recurrence_id": null
     },
     {
+      "uid": "24792@moodle.huji.ac.il/2026-27",
+      "title": "תרגיל 11 closes",
+      "course": "80125-מתמטיקה למדעים 1",
+      "categories": [
+        "80125-מתמטיקה למדעים 1"
+      ],
+      "type": "deadline",
+      "start": "2027-01-08T21:59:00Z",
+      "end": "2027-01-08T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
       "uid": "22000@moodle.huji.ac.il/2026-27",
       "title": "תאריך הגשה תרגיל 10 - ממברנות",
       "course": "72153-מבוא לביולוגיה של התא לתלמידי ביולוגיה",
@@ -196,5 +230,6 @@
       "recurring": false,
       "recurrence_id": null
     }
-  ]
+  ],
+  "calendar_changed": true
 }
