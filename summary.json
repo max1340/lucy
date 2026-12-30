@@ -1,7 +1,7 @@
 {
-  "status": "ok",
-  "message": "Синхронизировано: 28 событий, 11 в ближайшие 14 дней.",
-  "checked_at": "2026-12-30T06:03:33Z",
+  "status": "error",
+  "message": "Не удалось синхронизировать календарь: Remote end closed connection without response",
+  "checked_at": "2026-12-30T14:07:59Z",
   "updated_at": "2026-12-30T06:03:33Z",
   "source_host": "moodle.huji.ac.il",
   "event_count": 28,
@@ -196,6 +196,5 @@
       "recurring": false,
       "recurrence_id": null
     }
-  ],
-  "calendar_changed": false
+  ]
 }
