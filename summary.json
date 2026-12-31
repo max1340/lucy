@@ -1,31 +1,14 @@
 {
   "status": "ok",
-  "message": "Синхронизировано: 32 событий, 13 в ближайшие 14 дней.",
-  "checked_at": "2026-12-31T06:03:38Z",
-  "updated_at": "2026-12-31T06:03:38Z",
+  "message": "Синхронизировано: 34 событий, 14 в ближайшие 14 дней.",
+  "checked_at": "2026-12-31T14:21:42Z",
+  "updated_at": "2026-12-31T14:21:42Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 32,
-  "upcoming_count": 13,
+  "event_count": 34,
+  "upcoming_count": 14,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
-    {
-      "uid": "24791@moodle.huji.ac.il/2026-27",
-      "title": "תרגיל 11 opens",
-      "course": "80125-מתמטיקה למדעים 1",
-      "categories": [
-        "80125-מתמטיקה למדעים 1"
-      ],
-      "type": "opening",
-      "start": "2026-12-31T13:00:00Z",
-      "end": "2026-12-31T13:00:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
     {
       "uid": "32351@moodle.huji.ac.il/2026-27",
       "title": "תאריך הגשה תרגיל 10 - שיקוע",
@@ -104,6 +87,40 @@
       "type": "deadline",
       "start": "2027-01-03T21:59:00Z",
       "end": "2027-01-03T21:59:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "21810@moodle.huji.ac.il/2026-27",
+      "title": "פתיחת מעבדה 10 - שני opens",
+      "course": "72128-מבוא לביולוגיה של האורגניזם",
+      "categories": [
+        "72128-מבוא לביולוגיה של האורגניזם"
+      ],
+      "type": "opening",
+      "start": "2027-01-04T10:00:00Z",
+      "end": "2027-01-04T10:00:00Z",
+      "all_day": false,
+      "location": "",
+      "link": "",
+      "description": "",
+      "recurring": false,
+      "recurrence_id": null
+    },
+    {
+      "uid": "21811@moodle.huji.ac.il/2026-27",
+      "title": "פתיחת מעבדה 10 - שני closes",
+      "course": "72128-מבוא לביולוגיה של האורגניזם",
+      "categories": [
+        "72128-מבוא לביולוגיה של האורגניזם"
+      ],
+      "type": "deadline",
+      "start": "2027-01-04T10:10:00Z",
+      "end": "2027-01-04T10:10:00Z",
       "all_day": false,
       "location": "",
       "link": "",
@@ -231,5 +248,5 @@
       "recurrence_id": null
     }
   ],
-  "calendar_changed": false
+  "calendar_changed": true
 }
