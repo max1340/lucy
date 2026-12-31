@@ -1,48 +1,14 @@
 {
-  "status": "ok",
-  "message": "Синхронизировано: 34 событий, 14 в ближайшие 14 дней.",
-  "checked_at": "2026-12-31T14:21:42Z",
+  "status": "error",
+  "message": "Не удалось синхронизировать календарь: <urlopen error timed out>",
+  "checked_at": "2026-12-31T23:28:00Z",
   "updated_at": "2026-12-31T14:21:42Z",
   "source_host": "moodle.huji.ac.il",
   "event_count": 34,
-  "upcoming_count": 14,
+  "upcoming_count": 12,
   "window_days": 14,
   "refresh_interval_hours": 6,
   "events": [
-    {
-      "uid": "32351@moodle.huji.ac.il/2026-27",
-      "title": "תאריך הגשה תרגיל 10 - שיקוע",
-      "course": "69174-כימיה כללית לתלמידי ביולוגיה",
-      "categories": [
-        "69174-כימיה כללית לתלמידי ביולוגיה"
-      ],
-      "type": "deadline",
-      "start": "2026-12-31T21:59:00Z",
-      "end": "2026-12-31T21:59:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "תרגיל 10 עוסק בריאקציות שיקוע ומסיסות מולארית. שימו לב להוראות וענו בהתאם!\nבהצלחה!",
-      "recurring": false,
-      "recurrence_id": null
-    },
-    {
-      "uid": "33110@moodle.huji.ac.il/2026-27",
-      "title": "תרגיל 10 closes",
-      "course": "77133-מכניקה וזורמים למדעים",
-      "categories": [
-        "77133-מכניקה וזורמים למדעים"
-      ],
-      "type": "deadline",
-      "start": "2026-12-31T22:00:00Z",
-      "end": "2026-12-31T22:00:00Z",
-      "all_day": false,
-      "location": "",
-      "link": "",
-      "description": "",
-      "recurring": false,
-      "recurrence_id": null
-    },
     {
       "uid": "24782@moodle.huji.ac.il/2026-27",
       "title": "מטלת מגן מספר 4 תשפו closes",
@@ -247,6 +213,5 @@
       "recurring": false,
       "recurrence_id": null
     }
-  ],
-  "calendar_changed": true
+  ]
 }
