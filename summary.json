@@ -1,10 +1,10 @@
 {
-  "status": "error",
-  "message": "Не удалось синхронизировать календарь: <urlopen error timed out>",
-  "checked_at": "2026-12-31T23:28:00Z",
-  "updated_at": "2026-12-31T14:21:42Z",
+  "status": "ok",
+  "message": "Синхронизировано: 32 событий, 12 в ближайшие 14 дней.",
+  "checked_at": "2027-01-01T06:38:12Z",
+  "updated_at": "2027-01-01T06:38:12Z",
   "source_host": "moodle.huji.ac.il",
-  "event_count": 34,
+  "event_count": 32,
   "upcoming_count": 12,
   "window_days": 14,
   "refresh_interval_hours": 6,
@@ -213,5 +213,6 @@
       "recurring": false,
       "recurrence_id": null
     }
-  ]
+  ],
+  "calendar_changed": true
 }
